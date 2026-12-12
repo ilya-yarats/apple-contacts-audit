@@ -9,7 +9,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / ".agents/skills/apple-contacts-audit/scripts"))
 from review_server import ApiError, ReviewSession
 from audit_vcards import parse_cards
-from test_contacts_mcp import StdioTests as _StdioTests
+from test_contacts_mcp import SCRIPTS, StdioClient
 
 
 def card(name, *lines):
@@ -125,11 +125,9 @@ class FileCopies(unittest.TestCase):
         self.assertEqual(self.export(), raw)
 
 
-class FileMcp(unittest.TestCase):
-    setUp, stop = _StdioTests.setUp, _StdioTests.stop
-    rpc, initialize, call = _StdioTests.rpc, _StdioTests.initialize, _StdioTests.call
-
-    def test_merge_export_and_undo_via_stdio(self):
+class BookRoundTrip(StdioClient):
+    def check_book_round_trip(self, script):
+        self.start_client(script)
         self.initialize()
         original = A + B + OTHER
         self.source.write_bytes(original)
@@ -155,4 +153,6 @@ class FileMcp(unittest.TestCase):
         self.assertEqual(self.source.read_bytes(), original)
 
 
-del _StdioTests
+class FileMcp(BookRoundTrip, unittest.TestCase):
+    def test_merge_export_and_undo_via_stdio(self):
+        self.check_book_round_trip(SCRIPTS / "contacts_mcp.py")

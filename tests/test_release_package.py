@@ -8,6 +8,8 @@ import tempfile
 import unittest
 import zipfile
 
+from test_local_book import BookRoundTrip
+
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILDER = ROOT / "scripts" / "build_release.py"
@@ -37,7 +39,7 @@ OPENAI = f"{SLUG}-openai-{VERSION}.zip"
 CLAUDE = f"{SLUG}-claude-{VERSION}.zip"
 
 
-class ReleasePackageTests(unittest.TestCase):
+class ReleasePackageTests(BookRoundTrip, unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -102,6 +104,18 @@ class ReleasePackageTests(unittest.TestCase):
             self.assertTrue({"contacts_book_plan", "contacts_book_apply", "contacts_book_undo",
                              "contacts_book_export", "contacts_draft", "contacts_person", "contacts_cloud_prepare",
                              "contacts_cloud_apply", "contacts_cloud_undo"}.issubset(tools))
+
+    def test_reversible_book_from_each_extracted_package(self):
+        out = self.workspace / "release"
+        self.assertEqual(self.build(out).returncode, 0)
+        for name in (MANUAL, OPENAI, CLAUDE):
+            with self.subTest(package=name):
+                dest = self.workspace / name.removesuffix(".zip")
+                with zipfile.ZipFile(out / name) as archive:
+                    archive.extractall(dest)
+                scripts = list(dest.rglob("contacts_mcp.py"))
+                self.assertEqual(len(scripts), 1)
+                self.check_book_round_trip(scripts[0])
 
     def test_rebuild_is_deterministic_and_refuses_to_reuse_a_directory(self):
         first, second = self.workspace / "first", self.workspace / "second"
