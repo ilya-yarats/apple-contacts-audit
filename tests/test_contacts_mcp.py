@@ -15,12 +15,12 @@ sys.path.insert(0, str(SCRIPTS))
 import contacts_mcp as mcp
 
 
-class StdioTests(unittest.TestCase):
-    def setUp(self):
-        proc = subprocess.Popen([sys.executable, "-B", str(SCRIPTS / "contacts_mcp.py")],
+class StdioClient:
+    def start_client(self, script):
+        proc = subprocess.Popen([sys.executable, "-B", str(script)], cwd=script.parent,
                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         self.proc = proc
-        self.addCleanup(self.stop)
+        self.addCleanup(self.stop, proc)
         self.seq = 1
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -28,19 +28,19 @@ class StdioTests(unittest.TestCase):
         self.source = self.dir / "input.vcf"
         self.source.write_bytes((Path(__file__).resolve().parents[1] / "public/examples/contacts.vcf").read_bytes())
 
-    def stop(self):
-        self.proc.stdin.close()
+    def stop(self, proc):
+        proc.stdin.close()
         try:
-            self.proc.wait(timeout=4)
+            proc.wait(timeout=4)
         except subprocess.TimeoutExpired:
-            self.proc.kill()
-            self.proc.wait()
+            proc.kill()
+            proc.wait()
             self.fail("MCP failed to exit on EOF")
-        self.proc.stdout.close()
-        messages = self.proc.stderr.read()
-        self.proc.stderr.close()
+        proc.stdout.close()
+        messages = proc.stderr.read()
+        proc.stderr.close()
         self.assertEqual(messages, b"")
-        self.assertEqual(self.proc.returncode, 0)
+        self.assertEqual(proc.returncode, 0)
 
     def rpc(self, method, **params):
         self.seq += 1
@@ -63,6 +63,11 @@ class StdioTests(unittest.TestCase):
         self.assertEqual(result["isError"], expect_error, result)
         text = result["content"][0]["text"]
         return text if expect_error else json.loads(text)
+
+
+class StdioTests(StdioClient, unittest.TestCase):
+    def setUp(self):
+        self.start_client(SCRIPTS / "contacts_mcp.py")
 
     def load(self):
         return self.call("contacts_open", {"sources": [{"scope": "sample", "path": str(self.source),
