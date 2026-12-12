@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apple Contacts Audit · Локальная проверка контактов iCloud и vCard</title>
+  <meta name="description" content="Сверяйте vCard, выбирайте поля стрелками, ищите фото, должности и место работы с источниками и сохраняйте проверенные изменения в iCloud через интерфейс или MCP.">
+  <!-- SEARCH_METADATA -->
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <header class="masthead">
+    <a class="brand" href="index.html">Apple Contacts Audit</a>
+    <nav aria-label="Навигация">
+      <a href="#install">Установка</a>
+      <a href="../demo/index.html">Демо слияния</a>
+      <a href="../index.html" hreflang="en" lang="en">English</a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero">
+      <h1>Разберите контакты и решите, что сохранить.</h1>
+      <p>Оставьте имя из первой карточки и адрес из второй. Проверьте результат в центре, добавьте фото или место работы с источником, скачайте vCard или сохраните изменения в iCloud.</p>
+      <div class="actions">
+        <a class="button primary" href="#install">Попробовать на примере</a>
+        <a class="button secondary" href="../demo/index.html">Открыть демо слияния</a>
+        <!-- REPOSITORY_LINK -->
+      </div>
+    </section>
+    <section aria-labelledby="workflow">
+      <h2 id="workflow">Что можно проверить</h2>
+      <div class="features">
+        <article><h3>Покрытие по аккаунтам</h3><p>Сверьте количество карточек с ожидаемым. В отчёте видны расхождения и одинаковые файлы.</p></article>
+        <article><h3>Причины совпадений</h3><p>Возле возможного дубля видно основание. Например, у двух членов семьи может быть один телефон.</p></article>
+        <article><h3>Публичные сведения</h3><p>Найдите человека в Wikidata и сверьте дату, должность и организацию. Для портрета можно открыть страницу Commons, проверить автора и условия использования.</p></article>
+      </div>
+    </section>
+    <section id="install" aria-labelledby="install-heading">
+      <h2 id="install-heading">Первый запуск</h2>
+      <p>Скачайте <a href="../downloads/apple-contacts-audit.zip">ZIP со скиллом</a> и <a href="../examples/contacts.vcf" download>четыре вымышленные карточки</a>. Распакуйте архив рядом с примером и выполните команду. Нужны Python 3.9 или новее и файловая система с поддержкой жёстких ссылок.</p>
+      <pre><code>python3 apple-contacts-audit/scripts/audit_vcards.py \
+  --source sample contacts.vcf --expected-count sample 4 \
+  --out audit.json --preview-tel sample:1 \
+  --preview-out phone-preview.json</code></pre>
+      <p>В отчёте будут четыре карточки, совпадение по телефону и предложение для <code>sample:1</code>. Для отчёта и предпросмотра используйте новые имена файлов.</p>
+      <dl class="clients">
+        <div><dt>Codex</dt><dd>Поместите папку в <code>.agents/skills/</code> и вызовите <code>$apple-contacts-audit</code>.</dd></div>
+        <div><dt>Claude Code</dt><dd>Поместите ту же папку в <code>.claude/skills/</code> и вызовите <code>/apple-contacts-audit</code>.</dd></div>
+      </dl>
+      <h3>Объединить пару в копии книги</h3>
+      <p>Откройте один .vcf в локальном редакторе. Выберите поля и откройте «План слияния». После подтверждения можно отменить слияние или скачать всю книгу в новый файл. Исходник останется без изменений.</p>
+      <h3 class="next-step">Выберите поля из двух карточек</h3>
+      <pre><code>python3 apple-contacts-audit/scripts/review_server.py</code></pre>
+      <p>Интерфейс и MCP по умолчанию работают локально. Параметры <code>--demo --open</code> запускают учебную книгу в браузере. Для разрешённого публичного поиска и iCloud добавьте <code>--connected</code> к команде интерфейса или MCP.</p>
+      <p>Откройте приватную ссылку из своего терминала и загрузите пример. Выберите карточки 1 и 3. Оставьте имя слева, добавьте рабочий адрес справа и скачайте итоговую vCard.</p>
+      <h3>Сохранение в iCloud</h3>
+      <pre><code>python3 apple-contacts-audit/scripts/icloud_contacts.py review</code></pre>
+      <p>Введите Apple Account и пароль приложения в форме iCloud на приватной локальной странице или в своём терминале. Выберите книгу, проверьте изменения для одной карточки и подтвердите запись. Квитанция позволяет откатить сохранённую версию. Для первой проверки на iPhone используйте вымышленную карточку.</p>
+      <h3>Совместная работа с чатом</h3>
+      <p>Подключите <code>python3 -B /абсолютный/путь/apple-contacts-audit/scripts/contacts_mcp.py</code> в качестве локального stdio MCP-сервера. Попросите чат сохранить левое имя, взять правый адрес и открыть результат. В браузере появится тот же черновик. Команды подключения и восстановления входят в ZIP.</p>
+    </section>
+    <section aria-labelledby="limits">
+      <h2 id="limits">Ваши файлы</h2>
+      <p>Аудитор читает UTF-8 vCard 3.0 и 4.0 локально и сохраняет результаты в отдельные файлы. Обычный отчёт не выводит контактные значения. В предпросмотр попадает выбранный номер, поэтому держите этот файл в приватной папке. Данные, которые вы помещаете в чат клиента, могут обрабатываться этим клиентом.</p>
+      <p>Демо использует вымышленные карточки. Для своих экспортов запустите локальный интерфейс из ZIP. Можно скачать отдельную карточку или записать выбранные поля в настроенную книгу iCloud. При публичном поиске введённый запрос передаётся Wikimedia.</p>
+    </section>
+  </main>
+  <footer>Apple Contacts Audit — независимый проект. Apple Contacts и iCloud — продукты Apple.</footer>
+</body>
+</html>

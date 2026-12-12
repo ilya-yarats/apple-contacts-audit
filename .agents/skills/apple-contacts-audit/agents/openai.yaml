@@ -1,0 +1,4 @@
+interface:
+  display_name: "Apple Contacts Audit"
+  short_description: "Поиск дублей и обратимое слияние контактов в vCard"
+  default_prompt: "Используй $apple-contacts-audit для поиска дублей в выбранном vCard и покажи план слияния без изменения оригинала."

@@ -1,0 +1,26 @@
+BEGIN:VCARD
+VERSION:3.0
+FN:Alex Example
+N:Example;Alex;;;
+item1.TEL;TYPE=VOICE:+1 (202) 555-0100
+item1.X-ABLabel:Work
+EMAIL:alex@example.test
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+FN:Sam Example
+N:Example;Sam;;;
+TEL:+12025550100
+NOTE:Synthetic card sharing a telephone with Alex.
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+FN:Alexander Example
+N:Example;Alexander;;;
+EMAIL:alex@example.test
+ADR;TYPE=WORK:;;100 Example Street;Example City;CO;80000;US
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+NOTE:Synthetic note without a named contact.
+END:VCARD

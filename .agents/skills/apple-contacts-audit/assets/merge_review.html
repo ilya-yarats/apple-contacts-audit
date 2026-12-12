@@ -1,0 +1,2326 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="referrer" content="no-referrer">
+  <title>Слияние карточек · Apple Contacts Audit</title>
+  <style>
+    :root {
+      --ink: #202735;
+      --secondary: #5e697b;
+      --line: #e0e5ed;
+      --soft: #f6f8fb;
+      --accent: #285fae;
+      --hover: #1e4e94;
+      --selected: #e1edff;
+      --result: #f2f7ff;
+      --warn: #8b4e15;
+      --pad: clamp(16px, 1.5vw, 24px);
+      font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      accent-color: var(--accent);
+    }
+    * { box-sizing: border-box; }
+    body, p, h1, h2, h3, ul, dl, dd, fieldset { margin: 0; }
+    body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow-wrap: anywhere; }
+    main { display: flex; flex: 1 0 auto; flex-direction: column; height: 0; min-height: 420px; }
+    h1 { font-size: 24px; line-height: 32px; letter-spacing: -.5px; }
+    h2 { font-size: 18px; line-height: 24px; }
+    h3 { font-size: 15px; }
+    h1, h2, h3, strong, legend { font-weight: 600; }
+    ul, fieldset { list-style: none; padding: 0; border: 0; }
+    input, select, button { color: inherit; font: inherit; min-width: 0; }
+    button, a, summary, .filter { cursor: pointer; }
+    button, .action, .link { transition: color .15s, background-color .15s, border-color .15s; }
+    button { background: none; border: 0; padding: 0; }
+    a { color: var(--accent); text-underline-offset: 3px; }
+    summary { font-weight: 500; }
+    summary::marker { color: var(--secondary); }
+    :focus-visible { outline: 3px solid #3c79cc; outline-offset: 2px; }
+    [tabindex="-1"]:focus { outline: none; }
+    [hidden] { display: none !important; }
+    .sr-only { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+    .hint, small, .small-status, .feedback, .col-label, .setup-feedback { color: var(--secondary); font-size: 13px; }
+    i, .glyph, .brand svg { flex-shrink: 0; display: inline-flex; }
+    .glyph { width: 18px; height: 18px; }
+    .action, .link, .take, .icon, .actions, .brand, #local, .filter, .form-footer, .setup-status,
+    .toolbar, .topbar, #trial-bar, .dialog-heading { display: flex; align-items: center; gap: 8px; }
+    .action, .icon, .link, .take {
+      justify-content: center;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 18px;
+      min-height: 34px;
+      border-radius: 8px;
+      padding: 7px 12px;
+      white-space: normal;
+    }
+    .action, .take { background: white; border: 1px solid #cfd6e1; box-shadow: 0 1px 2px #13244308; }
+    .action:hover, .take:hover, .icon:hover { background: #edf2fa; border-color: #b3bdce; }
+    .action.primary { background: var(--accent); color: white; border-color: var(--accent); }
+    .action.primary:hover { background: var(--hover); }
+    .icon { width: 34px; padding: 0; }
+    .link { color: var(--accent); }
+    .link:hover { background: var(--result); }
+    button:disabled { cursor: default; opacity: .5; }
+    .actions, .form-footer { flex-wrap: wrap; }
+    .topbar, .toolbar, .setup-status, .dialog-heading, #trial-bar { justify-content: space-between; }
+    .topbar, .toolbar, #trial-bar, .panel, .section-panel, #pair-form, .flash {
+      border-bottom: 1px solid var(--line);
+      padding: 12px var(--pad);
+    }
+    .topbar { min-height: 60px; flex-shrink: 0; }
+    .brand { font-weight: 600; font-size: 16px; gap: 10px; letter-spacing: -.25px; }
+    .topbar .actions, .toolbar { gap: 16px; }
+    #example-label { color: var(--accent); font-weight: 500; padding-left: 16px; border-left: 1px solid var(--line); }
+    #local .glyph { width: 16px; }
+    #trial-bar { background: var(--result); color: var(--accent); }
+    .flash { background: var(--soft); font-size: 13px; }
+    #copy-bar { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:9px var(--pad);
+      background:var(--result); border-bottom:1px solid var(--line); color:var(--accent); }
+    #copy-status { margin-right:auto; font-weight:500; }
+    #copy-info { color:var(--accent); margin-block:10px; }
+    #copy-bar .action { min-height:34px; }
+    @media (max-width:600px) {
+      #copy-bar { padding:7px 12px; font-size:12px; gap:6px; }
+      #copy-bar .action { font-size:12px; padding:6px 8px; }
+      #copy-status { flex-basis:100%; }
+      #ledger > .actions { padding:12px; }
+    }
+    .flash[data-status="error"], #ledger-error, #setup-note[data-status="error"] { color: #9a321e; }
+    .flash[data-status="error"] { background: #fef3ef; }
+    #sources-panel { display: grid; grid-template-columns: minmax(0,1fr); place-items: center; flex: 1; overflow: auto; padding: 24px; background: #fafbfd; }
+    #sources-form { text-align: center; min-width: 0; width: min(100%, 496px); margin: auto; }
+    #drop { padding: 36px 24px; background: white; border: 1.5px dashed #b8c8dd; border-radius: 20px; }
+    #drop.drag { background: var(--result); border-color: var(--accent); }
+    #drop p { margin: 8px 0 24px; font-size: 14px; }
+    #drop .art { width: 136px; margin-bottom: 12px; }
+    #pick, #import-options .action { min-height: 40px; font-size: 14px; padding-inline: 20px; }
+    #pick, #add-file, #cancel-files, #import-options button, #example { margin-inline: auto; }
+    #picked span { flex: 1; }
+    #drop:has(#picked:not([hidden])) .art { display: none; }
+    #drop:has(#picked:not([hidden])) { padding-block: 16px; }
+    #drop:has(#picked:not([hidden])) h1 { font-size: 18px; margin-bottom: 12px; }
+    #example, #cancel-files, #import-options, #add-file { margin-top: 16px; }
+    #picked > div { display: flex; align-items: center; justify-content: space-between; text-align: left; gap: 12px; padding: 8px 0; }
+    #source-options { text-align: left; margin-bottom: 20px; }
+    #source-options summary, #source-info summary, #raw summary { color: var(--secondary); font-size: 13px; }
+    #source-options fieldset { margin-top: 16px; min-width: 0; }
+    #source-options legend { font-size: 13px; }
+    .layout { display: grid; grid-template-columns: clamp(252px, 21vw, 300px) minmax(0,1fr); min-height: 0; flex: 1; }
+    .queue { background: var(--soft); border-right: 1px solid var(--line); padding: 16px 12px; overflow: auto; }
+    .search { display: flex; background: white; gap: 8px; padding: 7px 10px; align-items: center; color: var(--secondary); border: 1px solid var(--line); border-radius: 8px; }
+    .search:focus-within { border-color: var(--accent); outline: 2px solid var(--selected); }
+    #search { flex: 1; font-size: 14px; color: var(--ink); border: 0; outline: none; background: transparent; padding: 0; }
+    .queue h2, .queue .caution { font-size: 13px; font-weight: 600; color: var(--secondary); margin: 22px 10px 6px; line-height: 20px; }
+    .queue-button {
+      display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px;
+      border-radius: 10px; text-align: left; margin-block: 2px;
+    }
+    .queue-button:hover { background: #e9eef6; }
+    .queue-button[aria-pressed="true"] { background: var(--selected); color: #183e73; }
+    .queue-name { display: block; font-weight: 500; }
+    .reason { display: block; margin-top: 2px; color: var(--secondary); line-height: 16px; font-size: 12px; }
+    .avatar {
+      display: inline-grid; flex-shrink: 0; width: 36px; height: 36px; place-items: center;
+      background: #e4e9f1; color: #4a576c; font-size: 13px; font-weight: 600; border-radius: 50%;
+    }
+    .queue-button[aria-pressed="true"] .avatar, .col-head.result .avatar { background: var(--accent); color: white; }
+    .queue-note, #no-results { color: var(--secondary); margin: 8px 10px; font-size: 13px; }
+    #source-info { border-top: 1px solid var(--line); margin: 24px 10px 0; padding-top: 16px; }
+    #scope-list { font-size: 13px; margin-top: 12px; }
+    .review, #comparison { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+    #comparison { flex: 1; }
+    #scroll-area { overflow: auto; flex: 1; scroll-padding-top: 88px; }
+    .toolbar { flex-wrap: wrap; min-height: 60px; }
+    #toggle-queue, .mobile-role { display: none; }
+    #match-reason { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; margin-right: auto; }
+    #match-reason[data-ambiguous="true"], #export-hint, .status, .mismatch { color: var(--warn); }
+    .filter { font-size: 13px; line-height: 20px; }
+    .filter input { width: 16px; height: 16px; flex-shrink: 0; margin: 0; }
+    #pair-form { padding-block: 24px; overflow: auto; }
+    #pair-form:has(+ #comparison:not([hidden])) { max-height: 50%; background: var(--soft); }
+    #pair-hint:empty, .feedback:empty, #setup-note:empty { display: none; }
+    .source-fields, .pair-grid, .setup-fields { display: grid; gap: 16px; grid-template-columns: repeat(2,minmax(0,1fr)); margin-block: 12px; }
+    .source-fields label, .setup-fields label, .pair-grid label, .cloud-label, .inset-form label { font-size: 13px; font-weight: 500; }
+    .input { min-height: 38px; width: 100%; display: block; margin-top: 6px; padding: 8px; background: white; border-radius: 8px; border: 1px solid #c9d1de; font-size: 14px; line-height: 20px; }
+    .row { display: grid; grid-template-columns: clamp(112px,10vw,152px) minmax(0,1fr) minmax(0,1.14fr) minmax(0,1fr); border-bottom: 1px solid var(--line); }
+    .columns { position: sticky; top: 0; background: white; z-index: 1; }
+    .col-head { display: flex; gap: 12px; align-items: center; padding: 18px var(--pad); }
+    .col-head.right { justify-content: flex-end; flex-direction: row-reverse; text-align: right; }
+    .col-label { margin-bottom: 2px; font-size: 12px; }
+    .result { background-color: var(--result); border-inline: 1px solid #dce7f7; }
+    .col-head.result, .result .col-label { color: var(--accent); }
+    .first-column h3, .field { color: var(--secondary); font-weight: 500; font-size: 13px; }
+    .field { padding: 14px 4px 14px var(--pad); align-self: center; }
+    .field .glyph { width: 16px; height: 16px; vertical-align: -3px; margin-right: 8px; }
+    .status { display: block; margin-top: 4px; font-size: 12px; }
+    .cell { position: relative; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 12px var(--pad); }
+    .cell.left { padding-right: 52px; align-items: flex-start; }
+    .cell.right { padding-left: 52px; align-items: flex-end; text-align: right; }
+    .cell.result { align-items: flex-start; }
+    .field-value { white-space: pre-line; max-width: 100%; }
+    .field-value small { display: block; margin-top: 1px; font-size: 12px; }
+    .field-value details { font-size: 12px; color: var(--secondary); }
+    .field-value details summary { cursor: pointer; }
+    .empty { color: #838da0; }
+    .take { color: var(--accent); padding: 4px 10px; min-height: 28px; font-size: 12px; border-color: #bcd0ed; }
+    .take[aria-pressed="true"] { color: var(--accent); background: #deebfe; border-color: transparent; box-shadow: none; }
+    .take[aria-pressed="true"]:hover { background: #c7dcfb; }
+    .take .glyph { width: 16px; height: 16px; }
+    .left .take, .right .take { position: absolute; top: calc(50% - 16px); width: 32px; min-height: 32px; padding: 0; }
+    .left .take { right: 12px; }
+    .right .take { left: 12px; }
+    #empty-fields, #more { margin: 12px var(--pad); }
+    #more { padding-inline: 0; }
+    .col-head div, .search input { min-width: 0; }
+    .queue h2, .queue .caution { display: flex; justify-content: space-between; align-items: baseline; }
+    .count { color: var(--secondary); font-weight: 400; font-variant-numeric: tabular-nums; }
+    .single .row { grid-template-columns: clamp(112px,12vw,180px) repeat(2,minmax(0,1fr)); }
+    .single .right { display: none; }
+    .single .cell.left { padding-right: var(--pad); }
+    footer { padding: 14px var(--pad); border-top: 1px solid var(--line); }
+    footer .actions { justify-content: flex-end; }
+    footer .action { min-height: 36px; }
+    #suggest { margin-right: auto; }
+    #export-hint { margin-bottom: 8px; }
+    .warnings { background: #fff6e8; color: #744515; padding: 12px var(--pad); font-size: 13px; }
+    dialog { padding: 0; border: 1px solid var(--line); border-radius: 16px; width: min(540px,95vw); max-height: 86vh; color: inherit; box-shadow: 0 16px 60px #18273f26; }
+    dialog[open] { display: flex; flex-direction: column; }
+    dialog::backdrop { background: #1720384d; }
+    dialog > .actions, .dialog-heading { padding: 16px 20px; }
+    dialog > .actions { border-top: 1px solid var(--line); justify-content: flex-end; }
+    .dialog-body { overflow: auto; padding: 0 20px 16px; }
+    .dialog-body .warnings { margin-top: 12px; }
+    #summary { margin-block: 16px; }
+    #summary dd { display: grid; gap: 8px; }
+    #summary > div { display: grid; gap: 16px; grid-template-columns: 30% 1fr; padding-block: 10px; border-bottom: 1px solid var(--line); }
+    dt { color: var(--secondary); font-size: 13px; }
+    dd { white-space: pre-line; }
+    #retained { white-space: pre-wrap; font-size: 12px; padding-top: 12px; }
+    #retained li + li { margin-top: 6px; }
+    .setup-body, #cloud-record[open] form { max-width: 760px; margin-inline: auto; }
+    .panel { overflow: auto; max-height: 55vh; flex-shrink: 0; }
+    .panel:has(#setup-body:not([hidden])) { max-height: 76vh; }
+    .setup-body > *, .setup-body form > *, .section-panel[open] > *:not(summary), #cloud-settings > *, #cloud-plan > * { margin-block: 12px; }
+    .section-panel, .panel { font-size: 14px; }
+    .section-panel > summary { color: var(--accent); }
+    .inset-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+    .inset-form label { flex: 1; min-width: min(100%,240px); }
+    .identity-list li, .fact-list li { padding-block: 12px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; border-top: 1px solid var(--line); }
+    .fact-info { flex: 1 1 180px; }
+    .fact-info .action, .plan-list li { margin-top: 8px; }
+    .portrait, .miniphoto { display: block; object-fit: cover; width: 40px; height: 40px; border-radius: 50%; }
+    .portrait { margin-top: 12px; width: 92px; height: 92px; }
+    @media (max-width: 1150px) {
+      .field .glyph { display: none; }
+      .layout { grid-template-columns: 232px minmax(0,1fr); }
+      .col-head { gap: 8px; }
+      .col-head .avatar { display: none; }
+      .cell { font-size: 13px; }
+    }
+    @media (max-width: 1000px) {
+      .layout { position: relative; grid-template-columns: minmax(0,1fr); }
+      #toggle-queue { display: flex; }
+      .queue { display: none; position: absolute; inset: 60px 0 0; z-index: 2; }
+      .list-open .queue { display: block; }
+      .list-open .review > :not(.toolbar) { visibility: hidden; }
+      .toolbar { gap: 8px; }
+    }
+    @media (max-width: 720px) {
+      :root { --pad: 12px; }
+      .topbar { padding-block: 10px; min-height: 52px; }
+      .brand { font-size: 14px; gap: 6px; }
+      .brand svg { width: 24px; }
+      .topbar .actions { gap: 8px; }
+      #example-label { padding: 0; border: 0; font-size: 12px; }
+      [data-mode="demo"] #local, .topbar:has(#open-files:not([hidden])) #local { display: none; }
+      #exit-example { border: 0; background: transparent; box-shadow: none; padding: 4px; color: var(--accent); font-size: 12px; }
+      #sources-panel { padding: 16px; }
+      #drop { padding: 24px 16px; }
+      #welcome { font-size: 22px; }
+      .source-fields, .pair-grid, .setup-fields { grid-template-columns: minmax(0,1fr); gap: 8px; }
+      .input, #search { font-size: 16px; }
+      .toolbar { padding-block: 10px; min-height: 58px; }
+      #match-reason { order: 4; flex: 1 0 100%; font-size: 13px; }
+      #match-reason:empty, .list-open #match-reason { display: none; }
+      #toggle-pair { margin-left: auto; }
+      .toolbar .action, footer .action { padding-inline: 8px; gap: 4px; font-size: 12px; min-height: 36px; }
+      #filter { margin-left: auto; font-size: 12px; }
+      #toggle-pair .glyph, footer .glyph { display: none; }
+      #pair-form { padding-block: 16px; }
+      .row, .single .row { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .first-column, .single .columns .result { display: none; }
+      .columns .result { order: 3; grid-column: 1/-1; padding: 8px 12px; }
+      .col-head { padding: 10px 12px; }
+      .col-head h3 { font-size: 14px; }
+      .col-label { margin: 0; }
+      .columns .result > div { display: flex; align-items: baseline; gap: 8px; }
+      .single .col-head:not(.right):not(.first-column) { grid-column: 1/-1; }
+      .field { padding: 12px 12px 4px; grid-column: 1/-1; font-weight: 600; }
+      .status { display: inline; margin-left: 8px; }
+      .cell { padding: 8px 12px 12px; justify-content: flex-start; gap: 6px; font-size: 14px; }
+      .cell.left, .cell.right { padding: 8px 12px 12px; }
+      .cell.left { border-right: 1px solid var(--line); }
+      .single .cell.left { grid-column: 1/-1; }
+      .left .take, .right .take { position: static; margin-top: auto; width: 44px; min-height: 36px; }
+      .cell.result { order: 3; grid-column: 1/-1; padding-block: 12px; border: 0; }
+      .result .mobile-role { display: block; font-size: 12px; font-weight: 600; color: var(--accent); }
+      .take { min-height: 36px; }
+      footer { padding-block: 10px; }
+      footer .actions { gap: 6px; }
+      footer .action { flex: 1; padding: 6px; }
+      #scroll-area { scroll-padding-top: 115px; }
+      #trial-bar { font-size: 12px; }
+      #trial-undo { flex-shrink: 0; }
+    }
+    @media (max-width: 375px) {
+      .toolbar .glyph, .brand svg { display: none; }
+      .toolbar { gap: 4px; }
+      .toolbar .action { padding-inline: 5px; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+    #edits, .history-picker, .history-info { display: flex; align-items: center; }
+    #edits { border: 1px solid var(--line); border-radius: 9px; background: white; }
+    #edits button { min-height: 34px; }
+    #edits button:disabled { opacity: .42; }
+    #edits button:enabled:hover { background: var(--result); color: var(--accent); }
+    #open-history { padding-inline: 10px; font-size: 13px; border-left: 1px solid var(--line); border-radius: 0 8px 8px 0; }
+    #position { margin-left: 4px; color: var(--accent); font-variant-numeric: tabular-nums; }
+    #edit-history { width: min(640px,95vw); }
+    .history-picker, .history-info { padding: 0 20px 12px; gap: 8px; }
+    .history-picker .input { margin: 0; flex: 1; min-width: 0; }
+    .history-picker button { padding: 8px; min-height: 38px; }
+    .history-info { flex-wrap: wrap; justify-content: space-between; }
+    #restore-start { margin-right: auto; }
+    .change { border-top: 1px solid var(--line); padding-block: 12px; }
+    .change h3 { margin-bottom: 8px; font-size: 14px; }
+    .change-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+    .change-side { padding: 12px; background: var(--soft); border-radius: 8px; }
+    .change-side.after { background: var(--result); }
+    .change-side .field-value { margin-top: 8px; }
+    .change-label { color: var(--secondary); font-size: 12px; font-weight: 500; }
+    .after .change-label { color: var(--accent); }
+    .change-side .miniphoto { margin-top: 8px; }
+    #step-changes { padding-bottom: 4px; }
+    #step-changes > p { margin-block: 16px; }
+    @media (max-width: 1000px) {
+      .list-open #edits { display: none; }
+    }
+    @media (max-width: 720px) {
+      .toolbar { row-gap: 6px; padding-block: 8px; }
+      #match-reason { flex: 1 1 34%; }
+      #edits { order: 5; margin-left: auto; }
+      #edits .glyph { display: inline-flex; }
+      #edits .icon { width: 40px; height: 38px; }
+      #open-history { padding-inline: 8px; font-size: 12px; min-height: 38px; }
+      .history-picker, .history-info { padding-inline: 12px; }
+      #edit-history .dialog-heading, #edit-history > .actions, #step-changes { padding-inline: 12px; }
+      .change-grid { grid-template-columns: 1fr; }
+      .change-side { padding: 10px 12px; }
+      #edit-history button { min-height: 40px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="28" height="28" viewBox="0 0 128 128">
+      <rect width="128" height="128" rx="28" fill="#1b304e"/>
+  <rect x="30" y="26" width="54" height="62" rx="10" fill="none" stroke="#7090b8" stroke-width="4"/>
+  <rect x="43" y="39" width="55" height="62" rx="10" fill="#e1eeff"/>
+  <circle cx="60" cy="58" r="6" fill="#2c5eaa"/>
+  <path d="M51 72c1-5 5-8 9-8s8 3 9 8z" fill="#2c5eaa"/>
+  <path d="M73 58h14m-11 9h11M64 82l7 7 16-16" fill="none" stroke="#2c5eaa" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/>
+</svg><span>Apple Contacts Audit</span></div>
+    <div class="actions">
+      <span id="local" class="hint"><i data-icon="lock"></i>Локально</span>
+      <button id="open-files" class="action" hidden><i data-icon="folder"></i>Файлы</button>
+      <span id="example-label" hidden>Пример</span>
+      <a id="exit-example" class="action" href="/" hidden>Выйти из примера</a>
+    </div>
+  </header>
+  <main>
+    <noscript>Для работы с контактами включите JavaScript.</noscript>
+    <section class="panel" id="cloud-setup" hidden aria-label="Подключение iCloud">
+      <div class="setup-status">
+        <p class="setup-feedback" id="setup-status" role="status">iCloud · проверяем подключение…</p>
+        <button class="action setup-open" type="button" id="open-setup" aria-expanded="false" aria-controls="setup-body">Подключить iCloud</button>
+      </div>
+      <div class="setup-body" id="setup-body" hidden>
+        <h2 tabindex="-1" id="setup-title">Книга контактов iCloud</h2>
+        <form id="credential-form" autocomplete="off">
+          <div class="setup-fields">
+            <label>Аккаунт Apple<input class="input" id="apple-user" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="254" required></label>
+            <label>Пароль приложения Apple<input class="input" id="app-password" type="password" autocomplete="new-password" maxlength="128" required></label>
+          </div>
+          <p class="hint">Создайте отдельный пароль приложения для этой сессии.
+            <a class="source-link" href="https://support.apple.com/ru-ru/102654" target="_blank" rel="noopener noreferrer">Инструкция Apple</a>
+          </p>
+          <div class="actions"><button class="action primary" id="discover-books" type="submit">Найти книги iCloud</button></div>
+        </form>
+        <form id="book-form" hidden>
+          <label class="cloud-label">Книга для сохранения<select class="input" id="book-id" required></select></label>
+          <button class="action primary" id="connect-book" type="submit">Подключить выбранную книгу</button>
+        </form>
+        <p class="small-status" id="setup-note" role="status" aria-live="polite"></p>
+        <div class="actions">
+          <button class="action" id="disconnect-book" type="button" hidden>Отключить iCloud</button>
+          <button class="action" id="dismiss-setup" type="button">Закрыть</button>
+        </div>
+      </div>
+    </section>
+
+    <details class="panel" id="cloud-record" open hidden>
+      <summary>Открыть контакт из iCloud</summary>
+      <form class="sources-form" id="cloud-record-form">
+        <div class="setup-fields">
+          <label>Полное имя в iCloud<input class="input" id="exact-name" required maxlength="200" autocomplete="off" spellcheck="false" placeholder="Как в карточке контакта"></label>
+          <label>Второй файл, если нужен<input class="input" id="incoming-file" type="file" accept=".vcf,.vcard,text/vcard,text/x-vcard"></label>
+        </div>
+        <div class="form-footer">
+          <button class="action primary" type="submit">Открыть для сравнения</button>
+          <span class="hint">Нужно одно точное совпадение имени.</span>
+        </div>
+        <p class="small-status" id="cloud-record-status" role="status"></p>
+      </form>
+    </details>
+
+    <p class="flash" id="flash" role="status" hidden></p>
+    <section id="sources-panel" hidden aria-labelledby="welcome">
+      <form id="sources-form">
+        <div id="drop">
+          <svg class="art" viewBox="0 0 160 106" fill="none" aria-hidden="true">
+            <g transform="rotate(-11 68 60)">
+              <rect x="14" y="17" width="104" height="70" rx="11" fill="#dce7f7" stroke="#aac1df"/>
+              <path d="M25 36h42M25 44h59" stroke="#8aa9d0" stroke-width="3" stroke-linecap="round"/>
+            </g>
+            <g transform="rotate(6 96 60)">
+              <rect x="41" y="23" width="104" height="70" rx="11" fill="white" stroke="#8faed5" stroke-width="1.5"/>
+              <circle cx="70" cy="57" r="18" fill="#dcecff"/>
+              <circle cx="70" cy="52" r="5" fill="#396dbc"/>
+              <path d="M60 65c2-11 18-11 20 0" fill="#396dbc"/>
+              <path d="M98 50h30M98 58h23M98 66h15" stroke="#b6c9e2" stroke-width="3.5" stroke-linecap="round"/>
+            </g>
+          </svg>
+          <h1 id="welcome">Откройте контакты</h1>
+          <p class="hint" id="drop-hint">Перетащите сюда один или два файла .vcf</p>
+          <input id="first-file" type="file" accept=".vcf,.vcard,text/vcard,text/x-vcard" multiple hidden>
+          <input id="second-file" type="file" accept=".vcf,.vcard,text/vcard,text/x-vcard" hidden>
+          <div id="picked" hidden></div>
+          <button type="button" id="pick" class="action primary"><i data-icon="folder"></i>Выбрать файлы</button>
+          <button type="button" id="add-file" class="link" hidden>Добавить второй файл</button>
+        </div>
+        <div id="import-options" hidden>
+          <details id="source-options"><summary>Параметры импорта</summary>
+        <div class="sources-grid">
+          <fieldset class="source">
+            <legend>Первый файл</legend>
+            <div class="source-fields">
+              <label>Метка источника<input class="input" id="first-scope" value="file-1" pattern="[a-z][a-z0-9\-]{0,39}" maxlength="40" required autocomplete="off" spellcheck="false"></label>
+              <label>Число карточек<input class="input" id="first-count" placeholder="Необязательно" inputmode="numeric" pattern="[0-9]{1,12}" maxlength="12" autocomplete="off"></label>
+            </div>
+          </fieldset>
+          <fieldset class="source">
+            <legend>Второй файл</legend>
+            <div class="source-fields">
+              <label>Метка источника<input class="input" id="second-scope" value="file-2" pattern="[a-z][a-z0-9\-]{0,39}" maxlength="40" autocomplete="off" spellcheck="false"></label>
+              <label>Число карточек<input class="input" id="second-count" placeholder="Необязательно" inputmode="numeric" pattern="[0-9]{1,12}" maxlength="12" autocomplete="off"></label>
+            </div>
+          </fieldset>
+        </div>
+          </details>
+          <button type="submit" class="primary action">Открыть</button>
+        </div>
+        <a id="example" class="link" href="/example" hidden><i data-icon="play"></i>Посмотреть пример</a>
+        <button type="button" class="link" id="cancel-files" hidden>Вернуться к сравнению</button>
+      </form>
+    </section>
+
+    <div id="trial-bar" hidden>
+      <span id="trial-message" role="status"></span>
+      <button class="action" id="trial-undo" type="button"><i data-icon="undo"></i>Отменить слияние</button>
+    </div>
+    <div id="copy-bar" hidden>
+      <span id="copy-status" role="status"></span>
+      <button class="action" id="copy-undo" type="button"><i data-icon="undo"></i>Отменить слияние</button>
+      <button class="action primary" id="copy-download" type="button"><i data-icon="download"></i>Скачать книгу</button>
+    </div>
+    <div class="layout" id="workspace" hidden>
+      <nav class="queue" aria-labelledby="queue-title">
+        <div class="search"><i data-icon="search"></i><input type="search" id="search" placeholder="Поиск по списку" aria-label="Поиск по списку" autocomplete="off"></div>
+        <h2 id="queue-title">Вероятные дубли</h2>
+        <ul class="queue-list" id="evidence-list"></ul>
+        <h2 id="unnamed-title">Без имени</h2>
+        <ul class="queue-list" id="unnamed-list"></ul>
+        <h2 id="enrich-title">Варианты дополнения</h2>
+        <ul class="queue-list" id="enrich-list"></ul>
+        <p class="hint" id="no-results" hidden>Нет совпадений</p>
+        <details id="source-info"><summary>Источники</summary><ul id="scope-list" hidden></ul></details>
+      </nav>
+
+      <section class="review" aria-label="Сравнение контактов">
+        <div class="toolbar">
+          <button class="action" id="toggle-queue" aria-expanded="false"><i data-icon="list"></i>Список</button>
+          <p id="match-reason"></p>
+          <div id="edits" role="group" aria-label="Правки плана" hidden>
+            <button class="icon" id="undo-edit" aria-label="Отменить шаг" aria-keyshortcuts="Meta+z Control+z" disabled><i data-icon="undo"></i></button>
+            <button class="icon" id="redo-edit" aria-label="Повторить шаг" aria-keyshortcuts="Meta+Shift+z Control+Shift+z Control+y" disabled><i data-icon="redo"></i></button>
+            <button id="open-history" aria-haspopup="dialog" disabled>История <span id="position"></span></button>
+          </div>
+          <label class="filter" id="filter" hidden><input id="only-differences" type="checkbox">Только различия</label>
+          <button class="action" id="toggle-pair" aria-expanded="false" aria-controls="pair-form"><i data-icon="pair"></i>Выбрать пару</button>
+        </div>
+        <form id="pair-form" hidden>
+          <h2 id="workspace-title" tabindex="-1">Какие карточки сравнить?</h2>
+          <div class="pair-grid">
+            <label>Основная карточка<select class="input" id="left-card" required></select></label>
+            <label>Вторая карточка<select class="input" id="right-card"></select></label>
+          </div>
+          <p class="context-line" id="filter-context" hidden><span id="filter-label"></span> <button class="action" type="button" id="clear-evidence">Все карточки</button></p>
+          <div class="form-footer">
+            <button class="action primary" id="compare-button" type="submit">Открыть</button>
+            <span class="hint" id="pair-hint">Можно открыть одну карточку и дополнить её из открытых источников.</span>
+          </div>
+        </form>
+        <section id="comparison" aria-label="Поля контактов" hidden>
+          <div id="scroll-area">
+            <ul class="warnings" id="warnings" aria-label="Ограничения" hidden></ul>
+          <details class="section-panel" id="public-panel">
+            <summary>Фото, должность и место работы</summary>
+            <form class="inset-form" id="lookup-form">
+              <label>Публичное имя для поиска в Wikidata
+                <input class="input" id="lookup-query" maxlength="120" autocomplete="off" required>
+              </label>
+              <button class="action" type="submit">Найти профили</button>
+            </form>
+            <p id="source-help" class="hint">Wikidata получает текст поискового запроса. Портреты и лицензии доступны в Wikimedia Commons. Сверьте описание человека перед выбором полей.</p>
+            <p class="small-status" id="lookup-status" role="status"></p>
+            <ul class="identity-list" id="identities" aria-label="Найденные профили"></ul>
+            <label class="filter" id="verify-label" hidden>
+              <input id="verify-profile" type="checkbox">Я сверил личность по независимому признаку помимо имени
+            </label>
+            <ul class="fact-list" id="facts" aria-label="Сведения выбранного профиля"></ul>
+          </details>
+            <p class="sr-only" role="status" id="field-status"></p>
+            <div role="table" aria-label="Исходные карточки и предлагаемый итог">
+              <div class="row columns" role="row">
+                <div class="col-head first-column" role="columnheader"><h3 id="candidate-title" tabindex="-1">Поля</h3></div>
+                <div class="col-head" role="columnheader">
+                  <span class="avatar" id="avatar-left"></span>
+                  <div><p class="col-label" id="left-scope"></p><h3 id="left-name"></h3></div>
+                </div>
+                <div class="col-head result" role="columnheader">
+                  <span class="avatar"><i data-icon="merge"></i></span>
+                  <div><p class="col-label">Итог</p><h3 id="result-name"></h3></div>
+                </div>
+                <div class="col-head right" role="columnheader">
+                  <span class="avatar" id="avatar-right"></span>
+                  <div><p class="col-label" id="right-scope"></p><h3 id="right-name"></h3></div>
+                </div>
+              </div>
+              <div id="fields" role="rowgroup"></div>
+            </div>
+            <p class="hint" id="empty-fields" hidden>Различий нет</p>
+            <button class="link" id="more" aria-expanded="false" hidden></button>
+          <details class="section-panel" id="cloud-panel">
+            <summary>Сохранить в iCloud</summary>
+            <p class="feedback" id="cloud-status" role="status"></p>
+            <div id="cloud-settings" hidden>
+              <label class="cloud-label">Действие
+                <select class="input" id="cloud-mode">
+                  <option value="create">Создать отдельный контакт</option>
+                  <option value="update">Обновить исходный контакт A</option>
+                </select>
+              </label>
+              <label class="cloud-label" id="resource-label" hidden>Имя файла iCloud · необязательно
+                <input class="input" id="cloud-resource" placeholder="Пусто — найти по UID карточки A" autocomplete="off" spellcheck="false">
+              </label>
+              <button class="action" id="cloud-prepare" type="button">Показать изменения для iCloud</button>
+              <section id="cloud-plan" hidden aria-label="Подтверждение записи">
+                <p class="small-status" id="plan-title"></p>
+                <ul class="plan-list" id="plan-changes"></ul>
+                <div class="actions">
+                  <button class="action primary" id="cloud-confirm" type="button">Подтвердить запись в iCloud</button>
+                  <button class="action" id="cloud-cancel" type="button">Отмена</button>
+                </div>
+              </section>
+            </div>
+            <button class="action" type="button" id="cloud-undo" hidden>Отменить сохранённое изменение в iCloud</button>
+          </details>
+          </div>
+          <footer>
+            <p class="feedback" id="export-hint" role="status"></p>
+            <div class="actions">
+              <button class="action" id="suggest" hidden><i data-icon="merge"></i>Собрать поля</button>
+              <button class="action" id="save-draft" title="Сохранить выбор в этой сессии">Сохранить выбор</button>
+              <button class="action" id="export-button"><i data-icon="download"></i>Скачать .vcf</button>
+              <button class="action primary" id="show-ledger">Проверить итог</button>
+            </div>
+          </footer>
+        </section>
+      </section>
+    </div>
+    <dialog id="edit-history" aria-labelledby="history-title">
+      <div class="dialog-heading">
+        <h2 id="history-title">История правок</h2>
+        <button class="icon" id="close-history" aria-label="Закрыть историю"><i data-icon="close"></i></button>
+      </div>
+      <div class="history-picker">
+        <button class="action" id="earlier" aria-label="Предыдущий шаг"><i data-icon="right"></i></button>
+        <select id="history-step" class="input" aria-label="Шаг для сравнения"></select>
+        <button class="action" id="later" aria-label="Следующий шаг"><i data-icon="left"></i></button>
+      </div>
+      <div class="history-info">
+        <span id="current-step" class="hint"></span>
+        <label id="compare-start-label" class="filter"><input id="compare-start" type="checkbox">Сравнить с началом</label>
+      </div>
+      <div class="dialog-body" id="step-changes" aria-live="polite"></div>
+      <div class="actions">
+        <button id="restore-start" class="link">К началу</button>
+        <button id="go-step" class="action primary">Перейти к шагу</button>
+      </div>
+    </dialog>
+    <dialog id="ledger" aria-labelledby="ledger-title">
+      <div class="dialog-heading">
+        <h2 id="ledger-title" tabindex="-1"></h2>
+        <button class="icon" id="close-ledger" aria-label="Закрыть"><i data-icon="close"></i></button>
+      </div>
+      <div class="dialog-body">
+        <p id="ledger-info" class="hint"></p>
+        <p id="copy-info" hidden></p>
+        <p id="ledger-warning" class="warnings" hidden></p>
+        <dl id="summary"></dl>
+        <details id="raw"><summary>Все поля vCard</summary><ul id="retained"></ul></details>
+        <p id="ledger-error" role="alert"></p>
+      </div>
+      <div class="actions">
+        <button class="action" id="back">Назад</button>
+        <button class="action primary" id="copy-apply" hidden>Объединить в копии</button>
+        <button class="action primary" id="trial-apply" hidden>Объединить в примере</button>
+        <button class="action primary" id="download" hidden>Скачать .vcf</button>
+      </div>
+    </dialog>
+  </main>
+
+  <script nonce="__REVIEW_NONCE__">
+    "use strict";
+
+    const maxUpload = 32 * 1024 * 1024;
+    let mode = "offline";
+    let trialPlan = null;
+    let copyPlan = null;
+    const reasonNames = {
+      likely: "Вероятный дубль", same_data: "Точное совпадение данных", conflict: "Различаются части имени",
+      namesakes: "Возможные тёзки", shared_phone: "Возможен общий номер", shared_email: "Возможна общая почта",
+      group: "Групповой признак", missing_name: "Без имени", unrelated: "Нет общих признаков",
+      profile: "Есть ссылка на Wikidata", demo_profile: "Вымышленный профиль",
+    };
+    const evidenceNames = {
+      email: "Совпадает почта",
+      international_phone: "Совпадает номер",
+      name: "Совпадает имя",
+      same_payload: "Совпадают данные карточек",
+    };
+    const fieldNames = {
+      NAME: "Имя", FN: "Отображаемое имя", N: "Имя и фамилия", NICKNAME: "Псевдоним",
+      ORG: "Организация", TITLE: "Должность", ROLE: "Род деятельности", TEL: "Телефоны",
+      EMAIL: "Почта", ADR: "Адрес", LABEL: "Метка адреса", BDAY: "День рождения",
+      ANNIVERSARY: "Памятная дата", URL: "Сайт", NOTE: "Заметка", PHOTO: "Фото",
+      LOGO: "Логотип", SOUND: "Звук", KEY: "Ключ", CATEGORIES: "Категории",
+      UID: "Идентификатор", REV: "Версия записи", IMPP: "Мессенджеры",
+    };
+
+    const countNames = { matched: "число совпало", unverified: "число не проверено", mismatch: "число расходится" };
+    const mediaFields = new Set(["PHOTO", "LOGO", "SOUND", "KEY"]);
+    const structuredFields = new Set(["ADR", "N", "ORG"]);
+    const sourceControls = ["first", "second"].map(prefix => ({
+      file: document.getElementById(prefix + "-file"),
+      scope: document.getElementById(prefix + "-scope"),
+      count: document.getElementById(prefix + "-count"),
+    }));
+    const byId = id => document.getElementById(id);
+    const nodes = Object.fromEntries([
+      "sources-panel", "sources-form", "scope-list", "workspace", "evidence-list",
+      "left-card", "right-card", "pair-form", "pair-hint", "compare-button", "filter-context",
+      "filter-label", "clear-evidence", "comparison", "candidate-title", "left-name", "right-name",
+      "left-scope", "right-scope", "only-differences", "fields", "warnings", "empty-fields",
+      "flash", "export-hint", "export-button",
+    ].map(id => [id, byId(id)]));
+
+    let sources = null;
+    let cards = new Map();
+    let suggestions = [];
+    let group = null;
+    let current = null;
+    let choices = new Map();
+    let busy = false;
+    let people = [];
+    let personId = null;
+    let facts = [];
+    const photoPreviews = new Map();
+    const selectedFacts = new Map();
+    let configured = false;
+    let pendingBooks = false;
+    let cloudPlan = null;
+    let receiptId = null;
+    let receiptResource = null;
+    let receiptPair = null;
+    const pairKey = () => JSON.stringify([sources?.snapshot_id, current?.left.id, current?.right.id]);
+
+    function element(tag, text, className = "") {
+      const node = document.createElement(tag);
+      node.textContent = text;
+      if (className) node.className = className;
+      return node;
+    }
+
+    const paths = {
+      folder: "M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18",
+      lock: "M5 10h14v10H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v2",
+      play: "M8 5l11 7-11 7z",
+      download: "M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4",
+      redo: "M15 5l5 5-5 5m5-5H10a6 6 0 0 0-6 6v3",
+      undo: "M9 5 4 10l5 5M4 10h10a6 6 0 0 1 6 6v3",
+      pair: "M4 7h16m-4-4 4 4-4 4M20 17H4m4-4-4 4 4 4",
+      merge: "M5 20v-3c0-5 7-4 7-9V3m-4 4 4-4 4 4m3 13v-3c0-3-3-4-4-5",
+      list: "M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11",
+      search: "M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0zm-2 5 6 6",
+      close: "m6 6 12 12M6 18 18 6",
+      left: "M4 12h16m-6-6 6 6-6 6", right: "M20 12H4m6-6-6 6 6 6",
+      check: "m5 12 5 5L20 6", down: "m6 9 6 6 6-6", up: "m6 15 6-6 6 6",
+      NAME: "M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM4 21a8 7 0 0 1 16 0",
+      TEL: "M6 3H4a1 1 0 0 0-1 1c0 9 8 17 17 17a1 1 0 0 0 1-1v-4l-5-2-2 2a15 15 0 0 1-6-6l2-2-2-5z",
+      EMAIL: "M3 5h18v14H3zM3 6l9 7 9-7",
+      ADR: "M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 0 1 14 0zm-4 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
+      NOTE: "M4 3h16v13l-5 5H4zm11 18v-5h5M8 8h8m-8 4h5",
+      CATEGORIES: "M3 3h9l9 9-9 9-9-9zM8 8h.1",
+      PHOTO: "M3 4h18v16H3zM3 17l5-5 4 4 3-3 6 6M17 9a2 2 0 1 1-4 0 2 2 0 0 1 4 0z",
+      ORG: "M3 7h18v13H3zM9 7V4h6v3M3 12h18m-9 0v2",
+    };
+    function glyph(name) {
+      const ns = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(ns, "svg");
+      for (const [key, value] of Object.entries({viewBox:"0 0 24 24", fill:"none", stroke:"currentColor",
+        "stroke-width":1.7, "stroke-linecap":"round", "stroke-linejoin":"round", class:"glyph", "aria-hidden":true})) {
+        svg.setAttribute(key, value);
+      }
+      const path = document.createElementNS(ns, "path");
+      path.setAttribute("d", paths[name] || paths.list);
+      svg.append(path);
+      return svg;
+    }
+    document.querySelectorAll("[data-icon]").forEach(item => item.replaceWith(glyph(item.dataset.icon)));
+
+    function initials(name) {
+      return name ? name.trim().split(/\s+/).slice(0,2).map(part => Array.from(part)[0]).join("").toUpperCase() : "–";
+    }
+
+    let noticeTimer;
+    function flash(message, tone = "") {
+      clearTimeout(noticeTimer);
+      if (message && !tone) noticeTimer = setTimeout(() => { if (!busy) flash(""); }, 4500);
+      nodes.flash.dataset.status = tone;
+      nodes.flash.textContent = message;
+      nodes.flash.hidden = !message;
+    }
+
+    async function post(path, payload) {
+      const response = await fetch((location.pathname === "/example" ? "/example" : "") + path, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (response.ok) return response;
+      const data = await response.json().catch(() => null);
+      const identityErrors = new Map([
+        ["The target name does not match the imported contact.", "Имена не совпадают или имя пустое."],
+        ["The target phone or email conflicts with the imported contact.", "В файле и в iCloud разные телефоны или почта."],
+      ]);
+      const error = new Error(identityErrors.has(data?.error)
+        ? identityErrors.get(data.error) + " Откройте карточку из выбранной книги и сверьте её заново."
+        : data?.error || "Запрос завершился ошибкой. Попробуйте ещё раз.");
+      error.status = response.status;
+      error.code = data?.code;
+      throw error;
+    }
+
+    async function run(task, pending) {
+      if (busy) return;
+      busy = true;
+      flash(pending);
+      updateAvailability();
+      try {
+        await task();
+      } catch (error) {
+        if (byId("ledger").open) {
+          flash("");
+          byId("ledger-error").textContent = error.message;
+          byId("ledger-error").scrollIntoView({block:"nearest"});
+        }
+        else flash(error.message, "error");
+        if (error.status === 409 && /load the exports|snapshot/i.test(error.message)) {
+          if (mode === "demo") {
+            clearWorkspace();
+            await resumeDraft();
+            flash("Книга изменилась. Открыл актуальный снимок.", "error");
+            return;
+          }
+          clearWorkspace();
+          resetFiles();
+          showFiles(true);
+          flash("Книга изменилась в другой вкладке. Обновите страницу или выберите файлы заново.", "error");
+        }
+      } finally {
+        busy = false;
+        updateAvailability();
+      }
+    }
+
+    function updateAvailability() {
+      updateHistory();
+      for (const input of nodes["sources-form"].elements) input.disabled = busy;
+      if (sourceControls[1].scope.closest("fieldset").hidden) {
+        sourceControls[1].scope.disabled = sourceControls[1].count.disabled = true;
+      }
+      for (const id of ["open-files", "toggle-pair", "download", "more", "copy-apply", "copy-undo", "copy-download"]) byId(id).disabled = busy;
+      for (const id of ["credential-form", "book-form", "cloud-record-form"]) {
+        for (const input of byId(id).elements) input.disabled = busy;
+      }
+      for (const id of ["open-setup", "disconnect-book", "dismiss-setup"]) byId(id).disabled = busy;
+      nodes["left-card"].disabled = busy || Boolean(sources?.live_card_id);
+      nodes["right-card"].disabled = busy;
+      nodes["compare-button"].disabled = busy || !selectedIds();
+      nodes["export-button"].disabled = busy || !mayExport();
+      byId("save-draft").disabled = busy || !mayExport();
+      nodes["clear-evidence"].disabled = busy;
+      nodes["only-differences"].disabled = busy;
+      for (const button of document.querySelectorAll(".queue button, #trial-apply, #trial-undo, #suggest, #verify-profile")) button.disabled = busy;
+      byId("show-ledger").disabled = busy || !mayExport();
+      for (const button of nodes.fields.querySelectorAll("button")) button.disabled = busy;
+      for (const input of byId("lookup-form").elements) input.disabled = busy;
+      for (const button of document.querySelectorAll("#identities button, #facts button")) button.disabled = busy;
+      byId("cloud-mode").disabled = busy;
+      byId("cloud-resource").disabled = busy;
+      byId("cloud-prepare").disabled = busy || !mayExport() || !configured;
+      for (const id of ["cloud-confirm", "cloud-cancel", "cloud-undo"]) byId(id).disabled = busy;
+    }
+
+    function base64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.addEventListener("error", () => reject(new Error("Не удалось прочитать файл " + file.name + ".")));
+        reader.addEventListener("load", () => {
+          const raw = String(reader.result);
+          resolve(raw.slice(raw.indexOf(",") + 1));
+        });
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function showFiles(show) {
+      nodes.workspace.hidden = !sources || show;
+      byId("copy-bar").hidden = show || !sources?.local?.steps;
+      nodes["sources-panel"].hidden = mode === "demo" || !show;
+      byId("open-files").hidden = mode === "demo" || show || !sources;
+      byId("cancel-files").hidden = !sources;
+      byId("example").hidden = mode !== "offline" || Boolean(sources) || Boolean(chosenFiles.length);
+    }
+
+    let chosenFiles = [];
+    function chooseFiles(files) {
+      if (mode === "demo") return;
+      const settings = new Map(chosenFiles.map((file,i) => [file, {
+        scope: sourceControls[i].scope.value, count: sourceControls[i].count.value,
+      }]));
+      for (const item of sourceControls) item.file.value = "";
+      if (files.length > 2 || files.some(file => !/\.(vcf|vcard)$/i.test(file.name))) {
+        flash("Выберите до двух файлов .vcf или .vcard", "error");
+        return;
+      }
+      chosenFiles = files;
+      const available = sourceControls.map(item => item.scope.defaultValue)
+        .filter(scope => !files.some(file => settings.get(file)?.scope === scope));
+      for (const [i, item] of sourceControls.entries()) {
+        const saved = settings.get(files[i]);
+        item.scope.value = saved?.scope ?? available.shift() ?? item.scope.defaultValue;
+        item.count.value = saved?.count ?? "";
+      }
+      const picked = byId("picked");
+      picked.replaceChildren(...files.map((file,index) => {
+        const row = element("div", "");
+        const remove = element("button", "", "icon");
+        remove.type = "button";
+        remove.append(glyph("close"));
+        remove.setAttribute("aria-label", "Убрать " + file.name);
+        remove.onclick = () => chooseFiles(files.filter((_,i) => i !== index));
+        row.append(glyph("folder"), element("span",file.name), remove);
+        return row;
+      }));
+      picked.hidden = byId("import-options").hidden = !files.length;
+      byId("pick").hidden = Boolean(files.length);
+      byId("add-file").hidden = files.length !== 1;
+      byId("second-scope").closest("fieldset").hidden = files.length !== 2;
+      byId("second-count").disabled = byId("second-scope").disabled = busy || files.length !== 2;
+      byId("example").hidden = Boolean(files.length || sources) || mode !== "offline";
+      byId("welcome").textContent = files.length ? "Выбранные файлы" : "Откройте контакты";
+      byId("drop-hint").hidden = Boolean(files.length);
+    }
+    byId("pick").onclick = () => byId("first-file").click();
+    byId("add-file").onclick = () => byId("second-file").click();
+    byId("first-file").onchange = event => { flash(""); chooseFiles([...event.target.files]); };
+    byId("second-file").onchange = event => { flash(""); chooseFiles([...chosenFiles, ...event.target.files]); };
+    function resetFiles() {
+      nodes["sources-form"].reset();
+      byId("source-options").open = false;
+      chooseFiles([]);
+    }
+    byId("open-files").onclick = () => {
+      resetFiles();
+      flash("");
+      showFiles(true);
+    };
+    byId("cancel-files").onclick = () => { resetFiles(); flash(""); showFiles(false); };
+    nodes["sources-form"].addEventListener("invalid", () => { byId("source-options").open = true; }, true);
+    document.addEventListener("dragover", event => event.preventDefault());
+    document.addEventListener("drop", event => event.preventDefault());
+    byId("drop").ondragover = () => byId("drop").classList.add("drag");
+    byId("drop").ondragleave = () => byId("drop").classList.remove("drag");
+    byId("drop").ondrop = event => {
+      byId("drop").classList.remove("drag");
+      if (busy || !event.dataTransfer.files.length) return;
+      flash("");
+      const incoming = [...event.dataTransfer.files];
+      chooseFiles(chosenFiles.length === 1 && incoming.length === 1 ? [...chosenFiles, ...incoming] : incoming);
+    };
+
+    async function uploadSources() {
+      const controls = sourceControls.slice(0, chosenFiles.length);
+      if (!controls.length) return;
+      const total = chosenFiles.reduce((size, file) => size + file.size, 0);
+      if (total > maxUpload) {
+        throw new Error("Общий размер файлов превышает 32 МиБ.");
+      }
+      const request = [];
+      for (const [i, item] of controls.entries()) {
+        if (!/^[a-z][a-z0-9-]{0,39}$/.test(item.scope.value)) {
+          throw new Error("Укажите для каждого файла метку из строчных латинских букв, цифр и дефисов.");
+        }
+        if (request.some(entry => entry.scope === item.scope.value)) {
+          throw new Error("Укажите разные метки для двух экспортов.");
+        }
+        request.push({
+          scope: item.scope.value,
+          expected_count: item.count.value ? Number(item.count.value) : null,
+          vcard_base64: await base64(chosenFiles[i]),
+        });
+      }
+      if (sources?.local?.steps && !confirm("Открыть другую книгу? Нескачанные изменения в текущей копии будут потеряны.")) {
+        flash("");
+        return;
+      }
+      const response = await post("/api/sources", { sources: request });
+      const snapshot = await response.json();
+      clearWorkspace();
+      showInventory(snapshot);
+      resetFiles();
+      flash("");
+      if (cards.size === 1) {
+        nodes["left-card"].value = sources.cards[0].id;
+        await loadComparison();
+      } else byId("workspace-title").focus();
+    }
+
+    function showInventory(snapshot) {
+      sources = snapshot;
+      byId("search").value = "";
+      toggleQueue(false);
+      showPicker(true);
+      cards = new Map(sources.cards.map(card => [card.id, card]));
+      suggestions = [];
+      byId("copy-status").textContent = sources.local?.steps
+        ? "Карточек в копии · " + cards.size : "";
+      byId("trial-bar").hidden = !sources.undo_id;
+      byId("trial-message").textContent = sources.undo_id
+        ? cardName(cards.get(sources.undo_card)) + " · в примере осталось 11 записей" : "";
+      group = null;
+      showScopeReport();
+      showEvidence();
+      showCardOptions();
+      showFiles(false);
+    }
+
+    function clearWorkspace() {
+      clearComparison();
+      editsByPair.clear();
+      receiptId = null; receiptResource = null; byId("cloud-undo").hidden = true;
+      sources = null;
+      cards = new Map();
+      suggestions = [];
+      group = null;
+      nodes.workspace.hidden = true;
+      nodes["scope-list"].hidden = true;
+    }
+
+    function scopeLabel(scope) {
+      if (scope === "icloud") return "iCloud";
+      return scope.replace(/^file-([12])$/, "Файл $1");
+    }
+
+    function showScopeReport() {
+      byId("source-info").hidden = mode === "demo";
+      byId("source-info").open = sources.scopes.some(scope => scope.count_check === "mismatch");
+      nodes["scope-list"].replaceChildren(...sources.scopes.map(scope => element(
+        "li", scopeLabel(scope.scope) + " · " + scope.cards_parsed + " · " + (countNames[scope.count_check] || scope.count_check),
+        scope.count_check === "mismatch" ? "mismatch" : ""
+      )));
+      nodes["scope-list"].hidden = false;
+    }
+
+    function toggleQueue(open) {
+      nodes.workspace.classList.toggle("list-open", open);
+      byId("toggle-queue").setAttribute("aria-expanded", String(open));
+      if (open) byId("search").focus();
+      else if (document.activeElement === byId("search")) byId("toggle-queue").focus();
+    }
+    function showPicker(open) {
+      nodes["pair-form"].hidden = !open;
+      byId("toggle-pair").setAttribute("aria-expanded", String(open));
+      byId("toggle-pair").hidden = open && !current;
+    }
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && nodes.workspace.classList.contains("list-open")) toggleQueue(false);
+    });
+    byId("toggle-queue").onclick = () => toggleQueue(!nodes.workspace.classList.contains("list-open"));
+    byId("toggle-pair").onclick = () => {
+      toggleQueue(false);
+      showPicker(nodes["pair-form"].hidden);
+      if (!nodes["pair-form"].hidden) nodes["left-card"].focus();
+    };
+    function filterQueue() {
+      const term = byId("search").value.trim().toLocaleLowerCase();
+      let found = false;
+      for (const item of document.querySelectorAll(".queue-button")) {
+        item.parentNode.hidden = !item.textContent.toLocaleLowerCase().includes(term);
+        if (!item.parentNode.hidden) found = true;
+      }
+      for (const title of document.querySelectorAll(".queue h2, .queue .caution, .queue-note")) {
+        title.hidden = Boolean(term);
+      }
+      byId("no-results").hidden = found || !term;
+    }
+    byId("search").oninput = filterQueue;
+
+    function cardName(card) {
+      return card.name || "Без имени";
+    }
+
+    function heading(title, label, count) {
+      const number = element("span", String(count), "count");
+      title.replaceChildren(element("span",label), element("span"," · ","sr-only"), number);
+      return title;
+    }
+
+    function showEvidence() {
+      suggestions = [];
+      const lists = sources.queues;
+      for (const [key, title, label, list] of [
+        ["matches", "queue-title", "Вероятные дубли", "evidence-list"],
+        ["unnamed", "unnamed-title", "Без имени", "unnamed-list"],
+        ["enrich", "enrich-title", "Варианты дополнения", "enrich-list"],
+      ]) {
+        const entries = lists[key].filter(e => !sources.live_card_id || e.ids.includes(sources.live_card_id));
+        const probable = e => ["likely", "same_data"].includes(e.reason);
+        const count = key === "matches" ? entries.filter(probable).length : entries.length;
+        heading(byId(title), label, count);
+        const items = [];
+        for (const entry of entries) {
+          if (key === "matches" && items.length === count && !probable(entry)) {
+            items.push(heading(element("li", "", "caution"), "Неоднозначные", entries.length - count));
+          }
+          const li = element("li", "");
+          const button = element("button", "", "queue-button");
+          button.type = "button";
+          button.dataset.evidence = suggestions.push(entry) - 1;
+          button.setAttribute("aria-pressed", String(entry === group || Boolean(current &&
+            entry.ids[0] === current.left.id && (entry.ids[1] || "") === current.right.id && entry.ids.length <= 2)));
+          const names = entry.ids.length > 2 ? ["Группа · " + entry.ids.length] :
+            [...new Set(entry.ids.map(id => cardName(cards.get(id))))];
+          const headline = key === "unnamed" ? "Карточка № " + entry.ids[0].split(":").pop() : names.join(" / ");
+          const avatar = element("span", "", "avatar");
+          avatar.setAttribute("aria-hidden", "true");
+          if (key === "unnamed" || entry.ids.length > 2) avatar.append(glyph("NAME"));
+          else avatar.textContent = initials(names[0]);
+          const text = element("span", "");
+          const info = entry.signals ? entry.signals.map(signal => evidenceNames[signal]) : entry.details.map(propertyLabel);
+          button.title = info.join(" · ");
+          const short = {email:"Почта", international_phone:"Телефон", name:"Имя"};
+          const reason = key !== "matches" ? info.filter(item => !item.startsWith("X-")).join(" · ")
+            : entry.reason === "likely" ? entry.signals.map(key => short[key] || evidenceNames[key]).join(" · ")
+            : reasonNames[entry.reason];
+          text.append(element("span", headline, "queue-name"), element("span", reason, "reason"));
+          button.append(avatar, text);
+          li.append(button);
+          items.push(li);
+        }
+        byId(list).replaceChildren(...(items.length ? items : [element("li", "Нет кандидатов", "queue-note")]));
+      }
+      filterQueue();
+    }
+
+    function showCardOptions() {
+      const visible = group ? group.ids.map(id => cards.get(id)) : [...cards.values()];
+      for (const name of ["left-card", "right-card"]) {
+        const picker = nodes[name];
+        const placeholder = element("option", name === "right-card" ? "Только карточка A" : visible.length ? "Выберите карточку" : "Карточек нет");
+        placeholder.value = "";
+        placeholder.disabled = name === "left-card";
+        placeholder.selected = true;
+        const options = document.createDocumentFragment();
+        for (const card of visible) {
+          if (sources.live_card_id && ((name === "left-card") !== (card.id === sources.live_card_id))) continue;
+          const [scope, index] = card.id.split(":");
+          const label = sources.scopes.length > 1 ? scopeLabel(scope) + " · " : "";
+          const option = element("option", cardName(card) + " · " + label + "№ " + index);
+          option.value = card.id;
+          options.append(option);
+        }
+        picker.replaceChildren(placeholder, options);
+        if (name === "left-card" && sources.live_card_id) picker.value = sources.live_card_id;
+      }
+      nodes["filter-context"].hidden = !group;
+      nodes["filter-label"].textContent = group ? "Карточек в группе: " + group.ids.length : "";
+      showEmptyPair();
+      updateAvailability();
+    }
+
+    function clearComparison() {
+      discardProfileHistory();
+      timeline = null;
+      current = null;
+      historyDialog.close();
+      updateHistory();
+      byId("match-reason").textContent = "";
+      byId("filter").hidden = true;
+      byId("cloud-undo").hidden = true;
+      showPicker(true);
+      choices = new Map();
+      people = []; personId = null; facts = []; selectedFacts.clear(); photoPreviews.clear();
+      byId("identities").replaceChildren(); byId("facts").replaceChildren();
+      byId("lookup-query").value = ""; byId("lookup-status").textContent = "";
+      byId("verify-profile").checked = false;
+      byId("verify-label").hidden = true;
+      byId("public-panel").open = false; byId("cloud-panel").open = false;
+      byId("cloud-mode").value = "create"; byId("cloud-resource").value = "";
+      byId("resource-label").hidden = true; byId("cloud-status").textContent = "";
+      byId("cloud-settings").hidden = !configured;
+      invalidatePlan();
+      nodes.fields.replaceChildren();
+      nodes.comparison.hidden = true;
+      nodes["export-button"].disabled = true;
+    }
+
+    function selectedIds() {
+      const left = nodes["left-card"].value;
+      const right = nodes["right-card"].value;
+      return left && left !== right ? { left_id: left, right_id: right || null } : null;
+    }
+
+    function showEmptyPair() {
+      const left = nodes["left-card"].value;
+      const right = nodes["right-card"].value;
+      nodes["pair-hint"].textContent = left && left === right ? "Выберите разные карточки" : "";
+    }
+
+    async function compare() {
+      if (!selectedIds() || !sources) return;
+      clearComparison();
+      await run(async () => {
+        await loadComparison();
+        flash("");
+        nodes["candidate-title"].focus();
+      }, "Сравниваю карточки…");
+    }
+
+    async function loadComparison(saved = {}) {
+      const response = await post("/api/compare", requestPair());
+      current = await response.json();
+      if (!saved.selection && current.saved_choices) saved = {selection: {choices: current.saved_choices}};
+      choices = new Map();
+      for (const field of current.fields) {
+        const side = saved.selection?.choices?.[field.id];
+        if (field.options.length) {
+          choices.set(field.id, field.options.includes(side) ? side : field.default || field.options[0]);
+        }
+      }
+      if (sources.live_card_id === current.left.id) {
+        byId("cloud-mode").value = "update";
+        byId("resource-label").hidden = true;
+      }
+      showEmptyPair();
+      byId("lookup-query").value = "";
+      nodes["only-differences"].checked = false;
+      byId("public-panel").hidden = mode !== "connected" && !current.demo_facts?.length;
+      if (mode === "offline" && current.left.scope === current.right.scope &&
+          current.suggested?.NOTE === "both" && !saved.selection) choices.set("NOTE", "both");
+      if (mode === "demo" && !sources.undo_id && current.suggested && !Object.keys(saved.selection?.choices || {}).length) {
+        for (const [id, side] of Object.entries(current.suggested)) choices.set(id, side);
+      }
+      if (current.demo_facts?.length) {
+        facts = current.demo_facts;
+        byId("public-panel").open = true;
+        renderFacts();
+      }
+      if (saved.person || saved.facts?.length) {
+        people = saved.person ? [saved.person] : [];
+        personId = saved.person?.id;
+        facts = saved.facts || [];
+        byId("verify-profile").checked = Boolean(personId && saved.selection?.verified_person_id === personId);
+        const selectedIds = new Set(saved.selection?.fact_ids || []);
+        for (const fact of facts) {
+          if (fact.eligible !== false && selectedIds.has(fact.id)) selectedFacts.set(fact.field, fact);
+        }
+        if (mode !== "demo") renderPeople();
+        renderFacts();
+        byId("lookup-status").textContent = saved.person?.label || "Сведения из переданного черновика";
+      }
+      beginHistory();
+      showComparison();
+    }
+
+    async function resumeDraft() {
+      const saved = await (await post("/api/resume", {})).json();
+      if (!saved.snapshot) { flash(""); return; }
+      showInventory(saved.snapshot);
+      if (saved.selection) {
+        nodes["left-card"].value = saved.selection.left_id;
+        nodes["right-card"].value = saved.selection.right_id || "";
+        if (selectedIds()) await loadComparison(saved);
+      } else if (sources.live_card_id) {
+        await chooseIncoming();
+      }
+      if (sources.live_card_id) byId("cloud-record").open = false;
+      flash("");
+    }
+
+    function sameValues(left, right) {
+      return left.length === right.length && left.every((item, index) =>
+        item.value === right[index].value && item.header === right[index].header && item.label === right[index].label);
+    }
+
+    function fieldDiffers(field) {
+      return field.different ?? (!sameValues(field.left, field.right)
+        || (field.id === "PHOTO" && field.left.length > 0 && field.right.length > 0));
+    }
+
+    function selectedValues(field) {
+      const choice = choices.get(field.id);
+      if (choice === "right") return field.right;
+      if (choice === "both") return field.both;
+      return field.left;
+    }
+
+    function propertyOf(item) {
+      return item.header.split(";", 1)[0].split(".").pop().toUpperCase();
+    }
+
+    function mayExport() {
+      if (!current?.can_export || !choices.size) return false;
+      const name = current.fields.find(field => field.id === "NAME");
+      const formattedNames = name ? selectedValues(name).filter(item => propertyOf(item) === "FN") : [];
+      return formattedNames.length > 0 && formattedNames.every(item =>
+        item.value.trim() && displayValue("NAME", item).trim());
+    }
+
+    function updateExportHint() {
+      byId("show-ledger").textContent = canRehearse() || (sources?.local && current.right.id)
+        ? "План слияния" : "Проверить итог";
+      const notes = current.fields.find(field => field.id === "NOTE");
+      const omitsNote = notes?.left.length && notes.right.length && fieldDiffers(notes) && choices.get("NOTE") !== "both";
+      nodes["export-hint"].textContent = !current.can_export
+        ? "Для этой пары экспорт недоступен. Проверьте ограничения выше."
+        : !mayExport() ? "Выберите сторону с заполненным отображаемым именем."
+        : omitsNote && !notes.options.includes("both") ? "Можно выбрать заметки только одной карточки. Сохраните оба исходника."
+        : omitsNote ? "Останется только одна заметка. Чтобы сохранить обе, выберите «Обе заметки»."
+        : "";
+    }
+
+    function propertyLabel(id) {
+      return fieldNames[id] || id;
+    }
+
+    function displayValue(id, item) {
+      if (item.fingerprint && item.value) return "Есть фото";
+      if (mediaFields.has(id)) return item.value ? "Значение есть" : "Пустое значение";
+      if (!item.value) return "Пустое значение";
+      const structured = structuredFields.has(propertyOf(item));
+      const escapePattern = structured ? /\\([nN,;\\])|;/g : /\\([nN,;\\])/g;
+      const decoded = item.value.replace(escapePattern, (_, escaped) => {
+        if (!escaped) return "\n";
+        return escaped === "n" || escaped === "N" ? "\n" : escaped;
+      });
+      const readable = structured ? decoded.split("\n").filter(part => part.trim()).join("\n") : decoded;
+      return readable || "Пустое значение";
+    }
+
+    const types = {HOME:"Домашний", WORK:"Рабочий", CELL:"Мобильный", FAX:"Факс", PAGER:"Пейджер", MAIN:"Основной"};
+    function valueNodes(id, items) {
+      if (!items.length) return [element("span", "—", "empty")];
+      return items.map(item => {
+        let value = displayValue(id, item);
+        if (id === "TEL") value = value.replace(/;ext=(\d+)$/i, " доб. $1");
+        if (item.preview) value = "";
+        if (id === "NAME" && propertyOf(item) === "N") value = "";
+        const line = element("div", value, "field-value");
+        if (item.preview) {
+          const image = element("img", "", "miniphoto");
+          image.alt = "Фото контакта"; image.src = item.preview; line.prepend(image);
+        }
+        const parts = item.header.toUpperCase().split(";").slice(1).flatMap(part => part.replace(/^TYPE=/, "").split(","));
+        const label = item.label || parts.map(type => types[type]).filter(Boolean).join(" · ");
+        if (label) line.append(element("small", label));
+        line.title = [item.header, ...(item.metadata || []), item.fingerprint].filter(Boolean).join(" · ");
+        if (id === "NAME" && propertyOf(item) === "N") {
+          const parts = element("details", "");
+          parts.append(element("summary", "Части имени"), element("p", displayValue(id,item)));
+          line.append(parts);
+        }
+        if (item.metadata?.length) {
+          const details = element("details", "");
+          details.append(element("summary", "Метки"), ...item.metadata.map(text => element("p", text)));
+          line.append(details);
+        }
+        return line;
+      });
+    }
+
+    function dismissLedger() {
+      trialPlan = null;
+      byId("ledger").close();
+      byId("trial-apply").hidden = true;
+      byId("ledger-error").textContent = "";
+      copyPlan = null;
+      byId("copy-info").hidden = true;
+      byId("copy-apply").hidden = true;
+      byId("retained").replaceChildren();
+      byId("summary").replaceChildren();
+      byId("raw").open = false;
+    }
+    byId("back").onclick = byId("close-ledger").onclick = dismissLedger;
+    byId("ledger").oncancel = dismissLedger;
+    byId("download").onclick = () => { dismissLedger(); exportContact(); };
+
+    function invalidatePlan() {
+      dismissLedger();
+      cloudPlan = null;
+      byId("cloud-plan").hidden = true;
+      byId("plan-title").textContent = "";
+      byId("plan-changes").replaceChildren();
+    }
+
+    // This tab remembers only choices and fact IDs. The cards stay in the current snapshot.
+    const editsByPair = new Map();
+    let timeline = null;
+    const historyDialog = byId("edit-history");
+    const sideNames = {left:"Слева", right:"Справа", both:"Обе карточки"};
+
+    function readChoices() {
+      const state = new Map();
+      for (const [id, side] of choices) state.set(id, {side});
+      for (const [id, fact] of selectedFacts) state.set(id, {side:choices.get(id), fact:fact.id});
+      return state;
+    }
+
+    function changesBetween(before, after) {
+      const delta = [];
+      for (const id of new Set([...before.keys(), ...after.keys()])) {
+        const a = before.get(id), b = after.get(id);
+        if (a?.side !== b?.side || a?.fact !== b?.fact) delta.push({id, before:a, after:b});
+      }
+      return delta;
+    }
+
+    function stateAt(index) {
+      const state = new Map(timeline.start);
+      for (let i = 0; i < index; i++) {
+        for (const {id, after} of timeline.steps[i].delta) {
+          if (after) state.set(id, after);
+          else state.delete(id);
+        }
+      }
+      return state;
+    }
+
+    function availableFact(id, selection) {
+      if (!selection?.fact) return;
+      if (mode !== "demo" && (!personId || !byId("verify-profile").checked)) return;
+      return facts.find(fact => fact.field === id && fact.id === selection.fact && fact.eligible !== false);
+    }
+
+    function restoreChoices(state) {
+      choices = new Map();
+      selectedFacts.clear();
+      for (const [id, selection] of state) {
+        if (selection.side) choices.set(id, selection.side);
+        const fact = availableFact(id, selection);
+        if (fact) selectedFacts.set(id, fact);
+      }
+    }
+
+    // A different verified identity must never revive details from the previous one.
+    // Keep ordinary card edits even when the profile verification is withdrawn.
+    function discardProfileHistory() {
+      if (!timeline || mode !== "connected") return;
+      const withoutFact = value => value?.side ? {side:value.side} : undefined;
+      for (const [id, value] of timeline.start) {
+        if (!value.fact) continue;
+        if (value.side) timeline.start.set(id, withoutFact(value));
+        else timeline.start.delete(id);
+      }
+      const kept = [];
+      let cursor = 0;
+      timeline.steps.forEach(({title, delta}, index) => {
+        const changes = delta.filter(item => item.before?.side !== item.after?.side);
+        if (!changes.length) return;
+        if (index < timeline.cursor) cursor++;
+        kept.push({title, delta:changes.map(({id, before, after}) => ({
+          id, before:withoutFact(before), after:withoutFact(after),
+        }))});
+      });
+      timeline.steps = kept;
+      timeline.cursor = cursor;
+    }
+
+    function beginHistory() {
+      const key = pairKey();
+      timeline = editsByPair.get(key);
+      if (timeline) {
+        restoreChoices(stateAt(timeline.cursor));
+        renderFacts();
+      } else {
+        timeline = {start:readChoices(), steps:[], cursor:0};
+        editsByPair.set(key, timeline);
+      }
+    }
+
+    function updateHistory() {
+      const controls = byId("edits");
+      controls.hidden = !current || !timeline || (!timeline.steps.length &&
+        !current.fields.some(field => field.options.length > 1 && fieldDiffers(field)) && !facts.length);
+      const {steps, cursor} = timeline || {steps:[], cursor:0};
+      const redo = byId("redo-edit"), undo = byId("undo-edit");
+      undo.disabled = busy || !cursor;
+      redo.disabled = busy || cursor === steps.length;
+      byId("open-history").disabled = busy || !steps.length;
+      undo.title = ["Отменить шаг", steps[cursor - 1]?.title, "⌘Z"].filter(Boolean).join(" · ");
+      redo.title = ["Повторить шаг", steps[cursor]?.title, "⌘⇧Z"].filter(Boolean).join(" · ");
+      byId("position").textContent = steps.length ? cursor + "/" + steps.length : "";
+    }
+
+    function refreshEdit(message) {
+      invalidatePlan();
+      renderFacts();
+      showFields();
+      updateExportHint();
+      updateAvailability();
+      flash("");
+      byId("field-status").textContent = message + ". Шаг " + timeline.cursor + " из " + timeline.steps.length;
+    }
+
+    function editPlan(title, change) {
+      if (!timeline || busy) return;
+      const before = readChoices();
+      change();
+      const delta = changesBetween(before, readChoices());
+      if (!delta.length) return;
+      timeline.steps.length = timeline.cursor;
+      timeline.steps.push({title, delta});
+      timeline.cursor++;
+      refreshEdit(title);
+    }
+
+    function moveTo(index) {
+      if (busy || !timeline || !Number.isInteger(index) || index < 0 || index > timeline.steps.length) return;
+      historyDialog.close();
+      if (index === timeline.cursor) return;
+      const active = document.activeElement;
+      const fieldId = active.closest("[data-field]")?.dataset.field;
+      const {side, factId} = active.dataset;
+      const message = index < timeline.cursor
+        ? "Отменено · " + timeline.steps[index].title
+        : "Возвращено · " + timeline.steps[index - 1].title;
+      timeline.cursor = index;
+      restoreChoices(stateAt(index));
+      refreshEdit(index === 0 ? "Возвращён исходный план" : message);
+      let focus;
+      if (fieldId) {
+        const row = [...nodes.fields.children].find(node => node.dataset.field === fieldId);
+        focus = [...(row?.querySelectorAll(".take") || [])].find(button => button.dataset.side === side);
+      } else if (factId) {
+        focus = [...byId("facts").querySelectorAll(".fact-pick")].find(button => button.dataset.factId === factId);
+      }
+      if (focus || !active.isConnected || active.disabled) {
+        const target = focus || byId("open-history");
+        target.focus({preventScroll:true});
+        target.scrollIntoView({block:"nearest"});
+      }
+    }
+
+    function changeSide(field, selection, label, className) {
+      const box = element("div", "", "change-side " + className);
+      const fact = availableFact(field.id, selection);
+      const source = fact ? "Профиль" : sideNames[selection?.side];
+      box.append(element("div", [label, source].filter(Boolean).join(" · "), "change-label"));
+      if (fact) {
+        box.append(element("div", factValue(fact), "field-value"), sourceLink(fact.source_url, "Источник"));
+      } else {
+        const items = field[selection?.side] || [];
+        if (items.length) box.append(...valueNodes(field.id, items));
+        else box.append(element("div", "Нет значения", "field-value hint"));
+        for (const item of items) {
+          if (item.fingerprint && !item.preview) box.append(element("small", item.fingerprint));
+        }
+      }
+      return box;
+    }
+
+    function previewStep(index) {
+      if (index < 0 || index > timeline.steps.length) return;
+      byId("history-step").value = String(index);
+      const {cursor, steps} = timeline;
+      const start = index === 0;
+      const fromStart = index >= 2 && byId("compare-start").checked;
+      const source = start ? cursor : fromStart ? 0 : index - 1;
+      const changes = changesBetween(stateAt(source), stateAt(index));
+      const active = document.activeElement;
+      byId("earlier").disabled = start;
+      byId("later").disabled = index === steps.length;
+      if ((active === byId("earlier") || active === byId("later")) && active.disabled) {
+        byId("history-step").focus();
+      }
+      byId("compare-start-label").hidden = index < 2;
+      byId("current-step").textContent = "В плане · " + cursor + " из " + steps.length;
+      byId("restore-start").disabled = cursor === 0;
+      byId("restore-start").hidden = start;
+      byId("go-step").textContent = index === cursor ? "Готово" : start ? "К началу" : "Перейти к шагу " + index;
+      const body = byId("step-changes");
+      body.replaceChildren();
+      for (const {id, before, after} of changes) {
+        const field = current.fields.find(item => item.id === id) || {id};
+        const group = element("section", "", "change");
+        group.dataset.change = id;
+        const grid = element("div", "", "change-grid");
+        grid.append(changeSide(field, before, start ? "Сейчас" : fromStart ? "В начале" : "Было", "before"),
+          changeSide(field, after, start ? "В начале" : "Стало", "after"));
+        group.append(element("h3", propertyLabel(id)), grid);
+        body.append(group);
+      }
+      if (!changes.length) body.append(element("p", "Выбор совпадает с исходным планом", "hint"));
+      body.scrollTop = 0;
+    }
+
+    const stepIndex = () => Number(byId("history-step").value);
+    byId("open-history").onclick = () => {
+      const picker = byId("history-step");
+      picker.replaceChildren(new Option("До правок", "0"));
+      timeline.steps.forEach((step, i) => picker.add(new Option((i + 1) + ". " + step.title, String(i + 1))));
+      byId("compare-start").checked = false;
+      previewStep(timeline.cursor || 1);
+      historyDialog.showModal();
+      picker.focus();
+    };
+    byId("history-step").onchange = byId("compare-start").onchange = () => previewStep(stepIndex());
+    byId("earlier").onclick = () => previewStep(stepIndex() - 1);
+    byId("later").onclick = () => previewStep(stepIndex() + 1);
+    byId("go-step").onclick = () => moveTo(stepIndex());
+    byId("restore-start").onclick = () => moveTo(0);
+    byId("close-history").onclick = () => historyDialog.close();
+    historyDialog.onclose = () => {
+      byId("step-changes").replaceChildren();
+      byId("history-step").replaceChildren();
+    };
+    byId("undo-edit").onclick = () => moveTo(timeline.cursor - 1);
+    byId("redo-edit").onclick = () => moveTo(timeline.cursor + 1);
+    document.addEventListener("keydown", event => {
+      if (event.defaultPrevented || event.isComposing || event.altKey || !(event.metaKey || event.ctrlKey) ||
+          busy || !timeline || nodes.workspace.hidden || nodes.workspace.classList.contains("list-open") ||
+          !nodes["pair-form"].hidden || document.querySelector("dialog[open]") ||
+          event.target.isContentEditable || event.target.closest("input, select, textarea, form")) return;
+      const z = event.code === "KeyZ" || event.key.toLowerCase() === "z";
+      const y = event.ctrlKey && !event.shiftKey && (event.code === "KeyY" || event.key.toLowerCase() === "y");
+      if (!z && !y) return;
+      event.preventDefault();
+      moveTo(timeline.cursor + (event.shiftKey || y ? 1 : -1));
+    });
+    function requestPair() {
+      return {snapshot_id: sources.snapshot_id, ...selectedIds()};
+    }
+
+    function draft() {
+      return {...requestPair(), choices: Object.fromEntries(choices),
+        ...(personId && byId("verify-profile").checked ? {verified_person_id: personId} : {}), fact_ids: [...selectedFacts.values()].map(fact => fact.id)};
+    }
+
+    function sourceLink(url, label) {
+      if (mode === "demo") return element("span", "Источник · " + url, "source-link");
+      try {
+        const parsed = new URL(url);
+        if (parsed.protocol !== "https:" || parsed.username || parsed.password) throw new Error();
+        const a = element("a", label || parsed.hostname, "source-link");
+        a.href = parsed.href;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        return a;
+      } catch {
+        return element("span", label || "Источник");
+      }
+    }
+
+    function factValue(fact) {
+      return fact.field === "PHOTO" ? (mode === "demo" ? "Демо-фото" : "Портрет из Wikimedia Commons") : fact.value;
+    }
+
+    async function searchPeople() {
+      const query = byId("lookup-query").value.trim();
+      if (!current || !query) return;
+      await run(async () => {
+        people = [];
+        personId = null;
+        facts = [];
+        byId("verify-profile").checked = false;
+        discardProfileHistory();
+        selectedFacts.clear();
+        photoPreviews.clear();
+        invalidatePlan(); renderPeople(); renderFacts(); showFields();
+        byId("lookup-status").textContent = "";
+        const result = await (await post("/api/public/search", {...requestPair(), query})).json();
+        people = result.people;
+        renderPeople();
+        byId("lookup-status").textContent = people.length
+          ? "Выберите человека по описанию и ссылке на профиль."
+          : "Профили не найдены. Попробуйте другое написание имени.";
+        flash("");
+      }, "Ищу публичные профили…");
+    }
+
+    function renderPeople() {
+      byId("identities").replaceChildren(...people.map(person => {
+        const li = element("li", "");
+        const info = element("div", "", "fact-info");
+        info.append(sourceLink(person.url, person.label), element("p", person.description || person.id, "hint"));
+        const button = element("button", person.id === personId ? "Выбранный профиль" : "Открыть сведения", "action identity");
+        button.type = "button";
+        button.setAttribute("aria-label", "Открыть сведения о " + person.label + " · " + person.id);
+        button.setAttribute("aria-pressed", String(person.id === personId));
+        button.addEventListener("click", () => loadFacts(person));
+        li.append(info, button);
+        return li;
+      }));
+    }
+
+    async function loadFacts(person) {
+      if (person.id === personId) return;
+      await run(async () => {
+        personId = null;
+        facts = [];
+        byId("verify-profile").checked = false;
+        discardProfileHistory();
+        selectedFacts.clear();
+        photoPreviews.clear();
+        invalidatePlan(); renderPeople(); renderFacts(); showFields();
+        byId("lookup-status").textContent = "";
+        const result = await (await post("/api/public/person", {...requestPair(), person_id: person.id})).json();
+        personId = person.id;
+        facts = result.facts;
+        renderPeople(); renderFacts();
+        byId("lookup-status").textContent = facts.length
+          ? person.label + " · выберите сведения для итоговой карточки."
+          : person.label + " · публичных сведений о работе и фото не найдено.";
+        flash("");
+      }, "Загружаю сведения профиля…");
+    }
+
+    async function previewPhoto(fact) {
+      if (photoPreviews.has(fact.id)) {
+        photoPreviews.delete(fact.id);
+        renderFacts(); showFields();
+        return;
+      }
+      await run(async () => {
+        const response = await post("/api/public/photo", {...requestPair(), fact_id: fact.id});
+        const {mime, base64} = await response.json();
+        if (!["image/jpeg", "image/png"].includes(mime) || typeof base64 !== "string" || !base64.length) {
+          throw new Error("Не удалось прочитать портрет.");
+        }
+        photoPreviews.set(fact.id, "data:" + mime + ";base64," + base64);
+        renderFacts(); showFields();
+        flash("");
+      }, mode === "demo" ? "Открываю учебное фото…" : "Загружаю выбранное фото из Wikimedia Commons…");
+    }
+
+    function renderFacts() {
+      byId("verify-label").hidden = mode !== "connected" || !facts.length;
+      byId("facts").replaceChildren(...facts.map(fact => {
+        const li = element("li", "");
+        const body = element("div", "", "fact-info");
+        body.append(element("strong", propertyLabel(fact.field) + " · " + factValue(fact)));
+        if (fact.detail) body.append(element("p", fact.detail, "hint"));
+        const provenance = element("p", "", "hint");
+        provenance.append(sourceLink(fact.source_url, fact.field === "PHOTO" ? "Открыть фото и лицензию" : "Открыть источник"));
+        if (fact.checked_at) provenance.append(" · проверено " + fact.checked_at);
+        body.append(provenance);
+        if (fact.field === "PHOTO" && fact.eligible) {
+          const preview = photoPreviews.get(fact.id);
+          const view = element("button", preview ? "Скрыть фото" : "Посмотреть фото", "action");
+          view.type = "button";
+          view.setAttribute("aria-expanded", String(Boolean(preview)));
+          view.addEventListener("click", () => previewPhoto(fact));
+          body.append(view);
+          if (preview) {
+            const image = document.createElement("img");
+            image.src = preview;
+            image.className = "portrait";
+            image.alt = "Портрет из профиля " + (people.find(p => p.id === personId)?.label || "");
+            body.append(image);
+          }
+        }
+        li.append(body);
+        if (fact.eligible !== false && (mode === "demo" || byId("verify-profile").checked)) {
+          const selected = selectedFacts.get(fact.field)?.id === fact.id;
+          const toggle = element("button", selected ? "Убрать из итога" : "← Взять в итог", "take fact-pick");
+          toggle.type = "button";
+          toggle.dataset.factId = fact.id;
+          toggle.setAttribute("aria-pressed", String(selected));
+          toggle.setAttribute("aria-label", (selected ? "Убрать из итога" : "Взять в итог") + " · " + factValue(fact));
+          toggle.addEventListener("click", () => {
+            editPlan(propertyLabel(fact.field) + (selected ? " · убрать из итога" : " · из профиля"), () => {
+              if (selected) selectedFacts.delete(fact.field);
+              else selectedFacts.set(fact.field, fact);
+            });
+            [...byId("facts").querySelectorAll("button")].find(button => button.dataset.factId === fact.id)?.focus({preventScroll:true});
+          });
+          li.append(toggle);
+        } else {
+          li.append(element("span", "Для справки", "hint"));
+        }
+        return li;
+      }));
+    }
+
+    let expanded = false;
+    byId("more").onclick = () => {
+      expanded = !expanded;
+      showFields();
+    };
+    function showFields() {
+      const fields = [...current.fields];
+      for (const id of selectedFacts.keys()) {
+        if (!fields.some(field => field.id === id)) fields.push({id, left: [], right: [], options: [], default: "left"});
+      }
+      const visible = fields.filter(field => selectedFacts.has(field.id) || !nodes["only-differences"].checked || fieldDiffers(field));
+      const order = ["NAME","TEL","EMAIL","ADR","ORG","TITLE","NOTE","PHOTO","CATEGORIES"];
+      const rank = field => order.includes(field.id) ? order.indexOf(field.id) : order.length;
+      visible.sort((a,b) => rank(a) - rank(b));
+      const extra = visible.filter(field => (!fieldNames[field.id] || field.id === "NAME" && (!current.right.id || !fieldDiffers(field)))
+        && !current.unresolved?.includes(field.id));
+      const more = byId("more");
+      more.hidden = !extra.length;
+      more.setAttribute("aria-expanded", String(expanded));
+      more.replaceChildren(glyph(expanded ? "up" : "down"), expanded ? "Скрыть дополнительные поля" : "Ещё поля · " + extra.length);
+      nodes["empty-fields"].hidden = Boolean(visible.length);
+      const name = fields.find(field => field.id === "NAME");
+      const fn = name && selectedValues(name).find(item => propertyOf(item) === "FN");
+      byId("result-name").textContent = fn ? displayValue("NAME", fn) : "Без имени";
+      nodes.fields.replaceChildren(...visible.map(field => {
+        const row = element("div", "", "row");
+        row.dataset.field = field.id;
+        row.hidden = !expanded && extra.includes(field);
+        row.setAttribute("role", "row");
+        const differs = fieldDiffers(field);
+        const conflict = differs && field.left.length && field.right.length && !field.options.includes("both");
+        const title = element("div", propertyLabel(field.id), conflict ? "field status-conflict" : "field");
+        title.prepend(glyph(field.id));
+        title.setAttribute("role", "rowheader");
+        if (conflict) title.append(element("span", field.id === "PHOTO" ? "Проверьте фото" : "Разные значения", "status"));
+        const fact = selectedFacts.get(field.id);
+        function cell(side, label, items) {
+          const node = element("div", "", "cell " + side);
+          node.setAttribute("role", "cell");
+          node.append(element("span", label, "mobile-role"));
+          if (side === "result" && fact) {
+            if (fact.field === "PHOTO" && photoPreviews.has(fact.id)) {
+              const image = element("img", "", "miniphoto");
+              image.alt = factValue(fact); image.src = photoPreviews.get(fact.id); node.append(image);
+            }
+            node.append(element("div", factValue(fact), "field-value"));
+            const source = element("div", "", "result-source");
+            source.append(sourceLink(fact.source_url, "Публичный источник"));
+            node.append(source);
+          } else {
+            node.append(...valueNodes(field.id, items));
+          }
+          return node;
+        }
+        const left = cell("left", "A · исходное", field.left);
+        const right = cell("right", "B · дополнение", field.right);
+        const result = cell("result", "Итог", selectedValues(field));
+        function addChoice(target, side, text, description) {
+          const button = element("button", side === "both" ? text : "", "take");
+          const chosen = !fact && choices.get(field.id) === side;
+          if (side !== "both" || chosen) button.prepend(glyph(chosen ? "check" : side));
+          button.type = "button";
+          button.dataset.side = side;
+          button.title = description;
+          button.setAttribute("aria-label", description + " · " + propertyLabel(field.id));
+          button.setAttribute("aria-pressed", String(!fact && choices.get(field.id) === side));
+          button.addEventListener("click", () => {
+            editPlan(propertyLabel(field.id) + " · " + sideNames[side], () => {
+              selectedFacts.delete(field.id);
+              choices.set(field.id, side);
+            });
+            const row = [...nodes.fields.children].find(item => item.dataset.field === field.id);
+            row?.querySelector('[data-side="' + side + '"]')?.focus({preventScroll: true});
+          });
+          target.append(button);
+        }
+        if ((differs && field.options.length > 1) || fact) {
+          if (field.options.includes("left")) addChoice(left, "left", "", "Взять слева");
+          if (field.options.includes("right")) addChoice(right, "right", "", "Взять справа");
+          if (field.options.includes("both")) {
+            const label = field.id === "NOTE" ? "Обе заметки" : "Объединить";
+            addChoice(result, "both", label, label);
+          }
+        }
+        row.append(title, left, result, right);
+        return row;
+      }));
+    }
+
+    function showConnection(status) {
+      configured = status.configured === true;
+      const label = configured
+        ? "Книга iCloud · " + [status.book_host, status.book_path].filter(Boolean).join("")
+        : "iCloud не подключён";
+      byId("setup-status").textContent = label;
+      byId("open-setup").textContent = configured ? "Настройки iCloud" : "Подключить iCloud";
+      byId("credential-form").hidden = configured || pendingBooks;
+      byId("book-form").hidden = configured || !pendingBooks;
+      byId("disconnect-book").hidden = !configured;
+      byId("cloud-settings").hidden = !configured;
+      byId("cloud-record").hidden = !configured;
+      byId("cloud-status").textContent = configured ? label : "Подключите книгу iCloud в начале страницы.";
+    }
+
+    function openSetup() {
+      byId("setup-body").hidden = false;
+      byId("open-setup").setAttribute("aria-expanded", "true");
+      byId("setup-title").focus();
+    }
+
+    function clearBookSelection() {
+      pendingBooks = false;
+      byId("book-id").replaceChildren();
+      byId("apple-user").value = "";
+      byId("app-password").value = "";
+    }
+
+    async function findBooks() {
+      if (busy || configured) return;
+      const user = byId("apple-user").value.trim();
+      const passwordField = byId("app-password");
+      const password = passwordField.value.trim();
+      const note = byId("setup-note");
+      const messages = new Map([
+        ["bad_input", "Введите аккаунт Apple и пароль, созданный в разделе «Пароли приложений»."],
+        ["authentication", "Apple не приняла данные входа. Проверьте адрес аккаунта и пароль приложения."],
+        ["forbidden", "Apple отказала в доступе к адресной книге. Проверьте, включены ли «Контакты» в iCloud для этого аккаунта."],
+        ["network", "Не удалось связаться с iCloud. Проверьте подключение к сети и повторите поиск."],
+        ["no_books", "В этом аккаунте не найдены доступные книги контактов iCloud."],
+        ["provider_format", "Приложение получило неожиданный ответ от iCloud при поиске адресной книги."],
+        ["provider_unavailable", "Сервис контактов iCloud ответил ошибкой. Повторите поиск позже."],
+      ]);
+      if (!user || !password) {
+        passwordField.value = "";
+        note.textContent = messages.get("bad_input");
+        return;
+      }
+      await run(async () => {
+        note.textContent = "Ищу доступные книги в iCloud…";
+        const responsePromise = post("/api/cloud/books", {user, password});
+        passwordField.value = "";
+        try {
+          const {books} = await (await responsePromise).json();
+          byId("apple-user").value = "";
+          if (!books.length) {
+            note.textContent = messages.get("no_books");
+            await post("/api/cloud/disconnect", {});
+          } else {
+            const placeholder = element("option", "Выберите книгу");
+            placeholder.value = ""; placeholder.disabled = true; placeholder.selected = true;
+            byId("book-id").replaceChildren(placeholder, ...books.map(book => {
+              const option = element("option", book.name || "Книга без названия");
+              option.value = book.id;
+              return option;
+            }));
+            pendingBooks = true;
+            showConnection({configured:false});
+            note.textContent = "Найдено книг · " + books.length;
+          }
+        } catch (error) {
+          note.textContent = messages.get(error.code)
+            || "Не удалось получить книги. Проверьте аккаунт, пароль приложения и подключение к сети.";
+        }
+        flash("");
+      }, "");
+    }
+
+    async function connectBook() {
+      if (!pendingBooks || !byId("book-id").value) return;
+      await run(async () => {
+        const status = await (await post("/api/cloud/connect", {book_id:byId("book-id").value})).json();
+        clearBookSelection(); showConnection(status);
+        byId("setup-note").textContent = configured ? "Книга подключена к этой сессии." : "Подключение не подтверждено.";
+        flash("");
+      }, "Подключаю выбранную книгу…");
+    }
+
+    async function disconnectBook() {
+      const status = await (await post("/api/cloud/disconnect", {})).json();
+      clearBookSelection(); invalidatePlan();
+      if (sources?.live_card_id) {
+        clearWorkspace();
+        byId("sources-panel").open = true;
+      }
+      byId("exact-name").value = ""; byId("incoming-file").value = "";
+      byId("cloud-record-status").textContent = ""; byId("cloud-record").open = true;
+      receiptId = null; receiptResource = null; byId("cloud-undo").hidden = true;
+      showConnection(status);
+      byId("setup-note").textContent = "Подключение закрыто.";
+      flash("");
+    }
+
+    async function dismissSetup() {
+      await run(async () => {
+        if (pendingBooks) await disconnectBook();
+        clearBookSelection();
+        byId("setup-body").hidden = true;
+        byId("open-setup").setAttribute("aria-expanded", "false");
+        byId("setup-note").textContent = "";
+        flash("");
+      }, "");
+      byId("open-setup").focus();
+    }
+
+    async function chooseIncoming() {
+      nodes["left-card"].value = sources.live_card_id;
+      const incoming = sources.cards.filter(card => card.id !== sources.live_card_id);
+      if (incoming.length <= 1) {
+        nodes["right-card"].value = incoming[0]?.id || "";
+        await loadComparison();
+      }
+      return incoming.length;
+    }
+
+    async function openCloudRecord() {
+      const name = byId("exact-name").value.trim();
+      if (!configured || !name) return;
+      const file = byId("incoming-file").files[0];
+      await run(async () => {
+        const status = byId("cloud-record-status");
+        status.textContent = "Ищу точное совпадение в выбранной книге…";
+        try {
+          if (file && file.size > maxUpload) throw new Error("Файл справа превышает 32 МиБ.");
+          const request = {name};
+          if (file) request.incoming = {scope:"incoming", expected_count:null, vcard_base64:await base64(file)};
+          const snapshot = await (await post("/api/cloud/load", request)).json();
+          clearWorkspace();
+          showInventory(snapshot);
+          const incomingCount = await chooseIncoming();
+          if (incomingCount <= 1) nodes["candidate-title"].focus();
+          else nodes["right-card"].focus();
+          byId("cloud-record").open = false;
+          status.textContent = "";
+          flash(incomingCount > 1 ? "Контакт из iCloud открыт. Выберите карточку B из файла."
+            : "Контакт из iCloud открыт для сравнения.");
+        } catch (error) {
+          status.textContent = error.message;
+          throw error;
+        }
+      }, "");
+    }
+
+    async function cloudStatus() {
+      if (!current || !byId("cloud-panel").open) return;
+      await run(async () => {
+        showConnection(await (await post("/api/cloud/status", {})).json());
+        flash("");
+      }, "Проверяю подключение iCloud…");
+    }
+
+    async function prepareCloud() {
+      if (!configured || !mayExport()) return;
+      invalidatePlan();
+      const mode = byId("cloud-mode").value;
+      const request = {...draft(), mode};
+      if (mode === "update" && !sources.live_card_id && byId("cloud-resource").value.trim()) request.resource = byId("cloud-resource").value.trim();
+      await run(async () => {
+        cloudPlan = await (await post("/api/cloud/prepare", request)).json();
+        const plan = cloudPlan;
+        byId("plan-title").textContent = (plan.mode === "create" ? "Создать отдельный контакт " : "Обновить контакт ")
+          + plan.name + " · " + plan.resource;
+        byId("plan-changes").replaceChildren(...plan.changes.map(change => {
+          const li = element("li", "");
+          li.append(element("strong", propertyLabel(change.field)));
+          li.append(element("div", (change.before.join(" · ") || "Нет значения") + " → "
+            + (change.after.join(" · ") || "Нет значения")));
+          return li;
+        }));
+        byId("cloud-plan").hidden = false;
+        flash("");
+      }, "Готовлю сравнение с записью в iCloud…");
+    }
+
+    async function applyCloud() {
+      if (!cloudPlan) return;
+      await run(async () => {
+        const planId = cloudPlan.plan_id;
+        let result;
+        try {
+          result = await (await post("/api/cloud/apply", {snapshot_id: sources.snapshot_id, plan_id: planId})).json();
+        } catch (error) {
+          byId("cloud-status").textContent = "Подтверждение записи не получено. Номер операции " + planId
+            + ". Повтор использует тот же план.";
+          throw error;
+        }
+        invalidatePlan();
+        receiptPair = pairKey();
+        receiptId = result.receipt_id;
+        receiptResource = result.resource;
+        byId("cloud-status").textContent = result.message + " · " + result.resource;
+        const undo = byId("cloud-undo");
+        undo.textContent = "Отменить запись в iCloud · " + result.resource;
+        undo.hidden = !receiptId;
+        flash("");
+      }, "Сохраняю подтверждённое изменение…");
+    }
+
+    async function undoCloud() {
+      if (!receiptId || receiptPair !== pairKey() || !window.confirm("Отменить сохранённое изменение в iCloud для " + receiptResource + "?")) return;
+      await run(async () => {
+        invalidatePlan();
+        const result = await (await post("/api/cloud/undo", {snapshot_id: sources.snapshot_id, receipt_id: receiptId})).json();
+        receiptId = null;
+        receiptResource = null;
+        byId("cloud-undo").hidden = true;
+        byId("cloud-status").textContent = result.message;
+        flash("");
+      }, "Восстанавливаю состояние карточки…");
+    }
+
+    function showComparison() {
+      expanded = false;
+      showPicker(false);
+      byId("filter").hidden = !selectedIds()?.right_id;
+      nodes.comparison.classList.toggle("single", !selectedIds()?.right_id);
+      byId("avatar-left").textContent = initials(current.left.name);
+      byId("avatar-right").textContent = initials(current.right.name);
+      nodes["left-name"].textContent = cardName(current.left);
+      nodes["right-name"].textContent = selectedIds()?.right_id ? cardName(current.right) : "Дополнительные поля";
+      function sourceLabel(id, side) {
+        const [scope, number] = id.split(":");
+        if (sources.live_card_id && id === sources.live_card_id) return "iCloud";
+        const origin = mode === "demo" || sources.scopes.length === 1 ? "Карточка " + side : scopeLabel(scope);
+        return origin + " · № " + number;
+      }
+      nodes["left-scope"].textContent = sourceLabel(current.left.id,"A");
+      nodes["right-scope"].textContent = selectedIds()?.right_id ? sourceLabel(current.right.id,"B") : "";
+      showEvidence();
+      const reason = current.reason;
+      const ambiguous = Boolean(reason && !["likely", "same_data"].includes(reason));
+      byId("match-reason").dataset.ambiguous = String(ambiguous);
+      byId("match-reason").textContent = reason
+        ? reasonNames[reason] + (ambiguous ? ". Проверьте, один ли это человек." : "")
+        : current.left.name ? "Карточка контакта" : "Без имени";
+      byId("suggest").hidden = !current.suggested || Boolean(sources.undo_id);
+      byId("suggest").replaceChildren(glyph("merge"), mode === "demo" ? "Собрать без потерь" : "Собрать поля");
+      byId("save-draft").hidden = mode === "demo";
+      byId("cloud-undo").hidden = !receiptId || receiptPair !== pairKey();
+      const translated = {
+        "Cards use different vCard versions. Export both in the same format.": "Версии vCard различаются. Повторите экспорт в одном формате.",
+        "A selected source has an unmatched card count.": "Число карточек в одном из экспортов отличается от ожидаемого.",
+        "The selected sources are copies of the same export.": "Оба источника содержат одну и ту же копию экспорта.",
+        "Only individual contact cards can be exported from this review.": "Выберите карточку человека. В этом режиме можно сохранить только индивидуальную запись.",
+        "A selected card contains unsupported control characters.": "Карточка содержит неподдерживаемые управляющие символы.",
+        "A selected card contains provider-specific property identifiers.": "Карточка содержит служебные идентификаторы полей провайдера.",
+        "A formatted name is required in the exported card.": "Для сохранения требуется заполненное отображаемое имя.",
+        "The right card contains unattached grouped metadata.": "В карточке B есть метка без связанного поля. Сохраните исходный файл и откройте эту карточку отдельно.",
+        "The cards belong to different source scopes. Export creates a separate file.": "Карточки из разных источников. Проверьте выбранные поля.",
+        "The card count was not independently checked for a selected source.": "Для одного из экспортов не указано ожидаемое число карточек.",
+        "Select the right card's name before exporting.": "Перед сохранением выберите имя из карточки B.",
+      };
+      const warnings = current.warnings.map(message => {
+        const grouped = message.match(/^([A-Za-z0-9-]+) shares grouped metadata/);
+        return translated[message] || (grouped
+          ? propertyLabel(grouped[1]) + " использует общие метки с другим полем. Доступно значение из карточки A."
+          : message);
+      });
+      if (current.unresolved?.length) warnings.push("Только ручной выбор — " +
+        current.unresolved.map(propertyLabel).join(", ") + ".");
+      nodes.warnings.replaceChildren(...warnings.map(message => element("li", message)));
+      nodes.warnings.hidden = !warnings.length;
+      updateExportHint();
+      nodes.comparison.hidden = false;
+      byId("scroll-area").scrollTop = 0;
+      showFields();
+      updateAvailability();
+    }
+
+    function canRehearse() {
+      return mode === "demo" && !sources?.undo_id && current?.suggested &&
+        current.fields.every(field => !field.options.length || choices.get(field.id) === (current.suggested[field.id] || "left")) &&
+        [["demo:1","demo:2"], ["demo:3","demo:4"]].some(([a,b]) => current.left.id === a && current.right.id === b);
+    }
+
+    byId("suggest").addEventListener("click", () => {
+      if (!current?.suggested) return;
+      editPlan(byId("suggest").textContent, () => {
+        selectedFacts.clear();
+        for (const row of current.fields) {
+          if (row.options.length) choices.set(row.id, current.suggested[row.id] || "left");
+        }
+      });
+    });
+    byId("verify-profile").addEventListener("change", () => {
+      discardProfileHistory();
+      selectedFacts.clear();
+      invalidatePlan(); renderFacts(); showFields(); updateAvailability();
+    });
+    byId("show-ledger").addEventListener("click", () => run(async () => {
+      invalidatePlan();
+      const rehearsal = canRehearse();
+      const local = Boolean(sources.local && current.right.id);
+      const path = local ? "/api/book/plan" : rehearsal ? "/api/demo/plan" : "/api/preview";
+      const data = await (await post(path, draft())).json();
+      trialPlan = rehearsal ? data.id : null;
+      copyPlan = local ? data : null;
+      byId("ledger-title").textContent = rehearsal || local ? "План слияния" : "Итоговая карточка";
+      byId("ledger-info").textContent = rehearsal
+        ? "В примере " + data.before + " → " + data.after + " записей. Сохраним идентификатор карточки A." +
+          (data.groups.length ? " Группы — " + data.groups.join(", ") + "." : "")
+        : "Отдельный файл без идентификаторов провайдера. Группы останутся в исходной книге.";
+      const caution = byId("match-reason").dataset.ambiguous === "true" ? byId("match-reason").textContent : "";
+      const omitted = [];
+      if (local) {
+        byId("ledger-info").textContent = cardName(current.left) + " (A) + " + cardName(current.right) + " (B)";
+        byId("copy-info").textContent = "Карточек в копии · " + data.before + " → " + data.after +
+          ". Исходный файл останется прежним." +
+          (data.groups.length ? " Перенос в группы — " + data.groups.join(", ") + "." : "");
+        for (const [side, label] of [["left","A"],["right","B"]]) {
+          const fields = data.omitted[side];
+          if (fields.length) omitted.push("Без полей из " + label + " — " + fields.map(propertyLabel).join(", ") + ".");
+        }
+      }
+      byId("copy-info").hidden = !local;
+      byId("copy-apply").hidden = !local;
+      const warning = [caution, nodes["export-hint"].textContent, ...omitted].filter(Boolean).join(" ");
+      byId("ledger-warning").textContent = warning;
+      byId("ledger-warning").hidden = !warning;
+      // Render the server's resulting vCard, including custom labels that follow the value.
+      const rows = new Map();
+      const labels = new Map(data.retained.filter(item => propertyOf(item) === "X-ABLABEL")
+        .map(item => [item.header.split(".")[0], item.value]));
+      for (const item of data.retained) {
+        const id = propertyOf(item);
+        if (["UID", "REV", "VERSION", "PRODID", "N"].includes(id) || id.startsWith("X-")) continue;
+        if (!rows.has(id)) {
+          const row = element("div", "");
+          row.append(element("dt", id === "FN" ? "Имя" : propertyLabel(id)), element("dd", ""));
+          rows.set(id, row);
+        }
+        const label = labels.get(item.header.split(".")[0]);
+        if (id === "PHOTO") {
+          const thumbnail = nodes.fields.querySelector('[data-field="PHOTO"] .result img');
+          rows.get(id).lastChild.append(thumbnail ? thumbnail.cloneNode() : element("span", "Включено"));
+        } else rows.get(id).lastChild.append(...valueNodes(id, [{...item, label}]));
+      }
+      byId("summary").replaceChildren(...rows.values());
+      byId("retained").replaceChildren(...data.retained.map(item => {
+        const li = element("li", "");
+        li.append(element("strong", item.header + "  "), document.createTextNode(item.value));
+        return li;
+      }));
+      byId("trial-apply").hidden = !rehearsal;
+      byId("download").hidden = rehearsal || local;
+      byId("ledger").showModal();
+      byId("ledger").querySelector(".dialog-body").scrollTop = 0;
+      byId("ledger-title").focus();
+      flash("");
+    }, "Сверяю итоговые поля…"));
+
+    async function changeCopy(action, id) {
+      if (!id || !sources?.local || mode !== "offline") return;
+      await run(async () => {
+        const data = await (await post("/api/book/" + action, {
+          snapshot_id:sources.snapshot_id, id, confirmed:true
+        })).json();
+        clearWorkspace();
+        showInventory(data.snapshot);
+        nodes["left-card"].value = data.left_id;
+        nodes["right-card"].value = data.right_id || "";
+        await loadComparison();
+        flash(action === "undo" ? "Слияние отменено. Копия сверена с предыдущим состоянием." : "");
+        (action === "undo" ? byId("show-ledger") : byId("copy-download")).focus();
+      }, "Сверяю копию книги…");
+    }
+    byId("copy-apply").onclick = () => {
+      if (!copyPlan || busy) return;
+      const excluded = Object.values(copyPlan.omitted).some(fields => fields.length);
+      if ((excluded || !["likely","same_data"].includes(copyPlan.reason)) &&
+          !confirm("Объединить именно эти две карточки в копии? В ней останутся только поля из плана.")) return;
+      changeCopy("apply", copyPlan.id);
+    };
+    byId("copy-undo").onclick = () => {
+      if (sources?.local?.undo_id && confirm("Вернуть обе карточки вместо «" + sources.local.name +
+          "» в копии? Уже скачанные файлы останутся прежними.")) changeCopy("undo", sources.local.undo_id);
+    };
+    byId("copy-download").onclick = () => run(async () => {
+      const response = await post("/api/book/export", {snapshot_id:sources.snapshot_id});
+      await saveFile(response, "contacts-reviewed.vcf");
+      flash("Книга подготовлена к скачиванию.");
+    }, "Готовлю файл…");
+
+    async function trialAction(action, id) {
+      if (!id || mode !== "demo") return;
+      await run(async () => {
+        const data = await (await post("/api/demo/" + action, {id, confirmed: true})).json();
+        clearWorkspace();
+        showInventory(data.snapshot);
+        nodes["left-card"].value = data.left_id;
+        nodes["right-card"].value = data.right_id || "";
+        if (selectedIds()) await loadComparison();
+        flash(action === "undo" ? "Исходная книга восстановлена. Сверены все 12 записей."
+          : "");
+      }, "Проверяю тестовую книгу…");
+    }
+    byId("trial-apply").addEventListener("click", () => trialAction("apply", trialPlan));
+    byId("trial-undo").addEventListener("click", () => {
+      const name = cardName(cards.get(sources.undo_card));
+      if (confirm("Отменить слияние «" + name + "» в примере и вернуть обе карточки с их группами?")) {
+        trialAction("undo", sources.undo_id);
+      }
+    });
+
+    async function saveDraft() {
+      if (!sources || !mayExport()) return;
+      await run(async () => {
+        await post("/api/draft", draft());
+        flash(mode === "offline" ? "Выбор сохранён для этой пары" : "Выбор сохранён до смены пары или профиля");
+      }, "Сохраняю выбор…");
+    }
+
+    async function saveFile(response, filename) {
+      const file = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = file;
+      link.download = filename;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(file), 30000);
+    }
+
+    async function exportContact() {
+      if (!sources || !mayExport()) return;
+      const request = draft();
+      await run(async () => {
+        const response = await post("/api/export", request);
+        await saveFile(response, "merged-contact.vcf");
+        flash("Карточка подготовлена к скачиванию.");
+      }, "Сохраняю новый файл…");
+    }
+
+    nodes["sources-form"].addEventListener("submit", event => {
+      event.preventDefault();
+      run(uploadSources, "Открываю файлы…");
+    });
+    nodes["pair-form"].addEventListener("submit", event => {
+      event.preventDefault();
+      compare();
+    });
+    for (const name of ["left-card", "right-card"]) {
+      nodes[name].addEventListener("change", () => {
+        clearComparison();
+        showEmptyPair();
+        updateAvailability();
+      });
+    }
+    document.querySelector(".queue").addEventListener("click", event => {
+      if (busy) return;
+      const button = event.target.closest("[data-evidence]");
+      if (!button) return;
+      toggleQueue(false);
+      const entry = suggestions[Number(button.dataset.evidence)];
+      group = entry.ids.length <= 2 ? null : entry;
+      clearComparison();
+      showEvidence();
+      showCardOptions();
+      if (entry.ids.length <= 2) {
+        nodes["left-card"].value = sources.live_card_id || entry.ids[0];
+        nodes["right-card"].value = entry.ids.find(id => id !== nodes["left-card"].value) || "";
+        compare();
+      } else {
+        nodes["left-card"].focus();
+      }
+    });
+    nodes["clear-evidence"].addEventListener("click", () => {
+      group = null;
+      clearComparison();
+      showEvidence();
+      showCardOptions();
+      nodes["left-card"].focus();
+    });
+    byId("lookup-form").addEventListener("submit", event => { event.preventDefault(); searchPeople(); });
+    byId("cloud-panel").addEventListener("toggle", cloudStatus);
+    byId("cloud-mode").addEventListener("change", () => {
+      invalidatePlan();
+      byId("resource-label").hidden = byId("cloud-mode").value !== "update" || Boolean(sources?.live_card_id);
+      updateAvailability();
+    });
+    byId("cloud-resource").addEventListener("input", () => { invalidatePlan(); updateAvailability(); });
+    byId("cloud-prepare").addEventListener("click", prepareCloud);
+    byId("cloud-confirm").addEventListener("click", applyCloud);
+    byId("cloud-cancel").addEventListener("click", invalidatePlan);
+    byId("cloud-undo").addEventListener("click", undoCloud);
+    nodes["only-differences"].addEventListener("change", showFields);
+    byId("save-draft").addEventListener("click", saveDraft);
+    nodes["export-button"].addEventListener("click", exportContact);
+    byId("open-setup").addEventListener("click", () => byId("setup-body").hidden ? openSetup() : dismissSetup());
+    byId("dismiss-setup").addEventListener("click", dismissSetup);
+    byId("disconnect-book").addEventListener("click", () => run(disconnectBook, "Отключаю книгу…"));
+    byId("credential-form").addEventListener("submit", event => { event.preventDefault(); findBooks(); });
+    byId("cloud-record-form").addEventListener("submit", event => { event.preventDefault(); openCloudRecord(); });
+    byId("book-form").addEventListener("submit", event => { event.preventDefault(); connectBook(); });
+    run(async () => {
+      const status = await (await post("/api/cloud/status", {})).json();
+      mode = status.review_mode || "offline";
+      document.body.dataset.mode = mode;
+      const demo = mode === "demo";
+      byId("example-label").hidden = !demo || location.pathname === "/example";
+      byId("exit-example").hidden = location.pathname !== "/example";
+      byId("local").hidden = mode === "connected";
+      byId("cloud-setup").hidden = byId("cloud-panel").hidden = mode !== "connected";
+      if (mode !== "connected") {
+        byId("lookup-form").hidden = true;
+        byId("public-panel").querySelector("summary").textContent = "Профиль из примера";
+        byId("source-help").hidden = true;
+      } else if (location.hash === "#icloud") openSetup();
+      showConnection(status);
+      await resumeDraft();
+      if (!sources) { resetFiles(); showFiles(true); }
+    }, "");
+  </script>
+</body>
+</html>

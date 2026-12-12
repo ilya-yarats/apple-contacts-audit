@@ -1,0 +1,23 @@
+__pycache__/
+*.pyc
+.DS_Store
+dist/
+*.vcf
+*.vcard
+*.abbu
+/contacts-audit*.json
+
+!/public/examples/contacts.vcf
+
+!/.agents/skills/apple-contacts-audit/assets/synthetic.vcf
+
+# Local configuration, recovery journals and private audit reports
+.env
+.env.*
+*.sqlite*
+*.db
+*.db-shm
+*.db-wal
+audit.json
+phone-preview.json
+*.abbu/

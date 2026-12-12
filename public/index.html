@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apple Contacts Audit · Review iCloud and vCard contacts locally</title>
+  <meta name="description" content="Audit Apple Contacts and iCloud vCard exports by account. Merge contact fields, review sourced photos and employers, and save selected changes with a local UI or MCP for Codex and Claude Code.">
+  <!-- SEARCH_METADATA -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="masthead">
+    <a class="brand" href="index.html">Apple Contacts Audit</a>
+    <nav aria-label="Main">
+      <a href="#install">Install</a>
+      <a href="demo/index.html">Merge demo</a>
+      <a href="ru/index.html" hreflang="ru" lang="ru">Русский</a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero">
+      <h1>Review your address book, one decision at a time.</h1>
+      <p>Keep a name from one card and an address from another. See the result in the middle, review sourced photos and work details, then export a vCard or save to iCloud.</p>
+      <div class="actions">
+        <a class="button primary" href="#install">Try with sample contacts</a>
+        <a class="button secondary" href="demo/index.html">Open merge demo</a>
+        <!-- REPOSITORY_LINK -->
+      </div>
+    </section>
+    <section aria-labelledby="workflow">
+      <h2 id="workflow">What you can review</h2>
+      <div class="features">
+        <article><h3>Coverage by account</h3><p>Compare each export with its expected card count. The report flags mismatches and identical exports.</p></article>
+        <article><h3>Why cards match</h3><p>Review the signal behind a match. Two different people can share a family number or a work inbox.</p></article>
+        <article><h3>Public details with sources</h3><p>Search Wikidata for a selected person. Check the position, employer and date, or open the Commons page to review a portrait, credit and licence.</p></article>
+      </div>
+    </section>
+    <section id="install" aria-labelledby="install-heading">
+      <h2 id="install-heading">Run your first audit</h2>
+      <p>Download the <a href="downloads/apple-contacts-audit.zip">skill ZIP</a> and the <a href="examples/contacts.vcf" download>four fictional contacts</a>. Extract the ZIP next to the sample and run with Python 3.9 or later on a filesystem that supports hard links.</p>
+      <pre><code>python3 apple-contacts-audit/scripts/audit_vcards.py \
+  --source sample contacts.vcf --expected-count sample 4 \
+  --out audit.json --preview-tel sample:1 \
+  --preview-out phone-preview.json</code></pre>
+      <p>Look for four matched cards, a shared telephone signal and a proposed change for <code>sample:1</code>. The audit and preview paths must be new files.</p>
+      <dl class="clients">
+        <div><dt>Codex</dt><dd>Put the extracted folder in <code>.agents/skills/</code> and invoke <code>$apple-contacts-audit</code>.</dd></div>
+        <div><dt>Claude Code</dt><dd>Put the same folder in <code>.claude/skills/</code> and invoke <code>/apple-contacts-audit</code>.</dd></div>
+      </dl>
+      <h3>Merge in a working copy</h3>
+      <p>Open a single .vcf in the local editor. Choose the fields and review the plan. After confirming a pair you can undo that merge or download the whole book as a new file. The original stays untouched.</p>
+      <h3 class="next-step">Choose fields from two cards</h3>
+      <pre><code>python3 apple-contacts-audit/scripts/review_server.py</code></pre>
+      <p>The default UI and MCP are offline. Add <code>--demo --open</code> to the UI command for a fictional rehearsal or <code>--connected</code> to the UI or MCP command for authorized public lookups and iCloud.</p>
+      <p>Open the private session link printed in your terminal and load the sample. Choose cards 1 and 3. Keep the name on the left, take the work address from the right, and download the result as a new vCard.</p>
+      <h3>Save a reviewed change to iCloud</h3>
+      <pre><code>python3 apple-contacts-audit/scripts/icloud_contacts.py review</code></pre>
+      <p>Use the iCloud form on your private local session page, or enter your Apple Account and app-specific password at the terminal prompts. Choose a book and confirm the exact new contact or update. A saved receipt supports a version-checked undo. Use one fictional card to check the fields on your iPhone.</p>
+      <h3>Use the chat and browser together</h3>
+      <p>Register <code>python3 -B /absolute/path/apple-contacts-audit/scripts/contacts_mcp.py</code> as a local stdio MCP server. Ask to keep the left name, copy the right address and open the review. The chat and private browser session use the same draft. The ZIP includes setup and recovery commands.</p>
+    </section>
+    <section aria-labelledby="limits">
+      <h2 id="limits">Your files</h2>
+      <p>The auditor reads UTF-8 vCard 3.0 and 4.0 locally and writes separate output files. The regular report omits contact values. The optional preview contains the selected number, so keep that file private. Agent clients can process content you choose to put in their conversation.</p>
+      <p>The merge demo uses fictional cards. To compare your own exports, run the local interface from the ZIP. The editor downloads a separate card, or sends a confirmed update to your configured iCloud book. A public search sends the text you enter to Wikimedia.</p>
+    </section>
+  </main>
+  <footer>Apple Contacts Audit is an independent project. Apple Contacts and iCloud are Apple products.</footer>
+</body>
+</html>
